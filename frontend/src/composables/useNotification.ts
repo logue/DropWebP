@@ -1,43 +1,56 @@
 import type { ComposerTranslation } from 'vue-i18n';
 
 import {
-  sendNotification,
   isPermissionGranted,
-  requestPermission
+  requestPermission,
+  sendNotification
 } from '@tauri-apps/plugin-notification';
 
 /**
- * デスクトップ通知を送信するためのcomposable
+ * Provides desktop notification helpers backed by Tauri notification plugin.
+ *
+ * Messages are resolved from the global `notification.*` keys in `@/locales/*.yaml`.
+ *
+ * @param t vue-i18n translation function.
+ * @returns Notification helper functions.
  */
 export const useNotification = (t: ComposerTranslation) => {
   /**
-   * 通知権限を要求し、通知を送信
+   * Requests notification permission when needed and sends a notification.
+   *
+   * @param title Notification title.
+   * @param body Optional notification body.
+   * @param icon Optional notification icon path.
+   * @returns A promise resolved after notification handling completes.
    */
   const notify = async (title: string, body?: string, icon?: string) => {
     try {
-      // 通知権限を確認
+      // Check current notification permission.
       let permissionGranted = await isPermissionGranted();
 
-      // 権限がない場合は要求
+      // Request permission when it has not been granted yet.
       if (!permissionGranted) {
         const permission = await requestPermission();
         permissionGranted = permission === 'granted';
       }
 
       if (permissionGranted) {
-        // 通知を送信
-        await sendNotification({ title, body, icon });
+        // Send the desktop notification.
+        sendNotification({ title, body, icon });
       }
     } catch (error) {
-      console.error('通知の送信に失敗しました:', error);
+      console.error('Failed to send notification:', error);
     }
   };
 
   /**
-   * 画像変換完了通知
+   * Notifies that a single image conversion has completed.
+   *
+   * @param fileName Converted file name.
+   * @param format Output format name.
+   * @returns A promise resolved after notification handling completes.
    */
   const notifyConversionComplete = async (fileName: string, format: string) => {
-    // 画像変換処理が完了したことを通知
     await notify(
       t('notification.complete.title'),
       t('notification.complete.message', { file: fileName, format: format.toUpperCase() })
@@ -45,10 +58,13 @@ export const useNotification = (t: ComposerTranslation) => {
   };
 
   /**
-   * 一括変換完了通知
+   * Notifies that a batch conversion has completed.
+   *
+   * @param count Number of converted images.
+   * @param format Output format name.
+   * @returns A promise resolved after notification handling completes.
    */
   const notifyBatchComplete = async (count: number, format: string) => {
-    // 一括変換処理が完了したことを通知
     await notify(
       t('notification.batch_complete.title'),
       t('notification.batch_complete.message', { count, format: format.toUpperCase() })
@@ -56,7 +72,10 @@ export const useNotification = (t: ComposerTranslation) => {
   };
 
   /**
-   * エラー通知
+   * Sends a localized error notification.
+   *
+   * @param message Error message body.
+   * @returns A promise resolved after notification handling completes.
    */
   const notifyError = async (message: string) => {
     await notify(t('notification.error.title'), message);

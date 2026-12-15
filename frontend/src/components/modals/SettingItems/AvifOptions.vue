@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useSettingsStore } from '@/store';
 import { useI18n } from 'vue-i18n';
 
+import { useSettingsStore } from '@/store';
 import { BitDepth, ColorModel } from '@/types/AvifTypes';
 
 const { t } = useI18n();
@@ -13,12 +13,12 @@ const settingsStore = useSettingsStore();
     <v-card-text>
       <v-slider
         v-model="settingsStore.avifOptions.quality"
+        type="number"
         :label="t('quality', { min: 1, max: 100 })"
         :max="100"
         :min="1"
         color="primary"
         step="0.1"
-        type="number"
         persistent-hint
       >
         <template #append>
@@ -69,13 +69,13 @@ const settingsStore = useSettingsStore();
       />
       <v-slider
         v-model="settingsStore.avifOptions.speed"
+        type="number"
         :hint="t('speed_hint')"
         :label="t('speed', { min: 1, max: 10 })"
         :max="10"
         :min="1"
         color="primary"
         step="1"
-        type="number"
         persistent-hint
       >
         <template #append>
@@ -84,11 +84,11 @@ const settingsStore = useSettingsStore();
       </v-slider>
       <v-number-input
         v-model="settingsStore.avifOptions.threads"
+        type="number"
         :hint="t('threads_hint')"
         :label="t('threads')"
         :max="10"
         :min="1"
-        type="number"
         clearable
         persistent-hint
       />

@@ -34,23 +34,23 @@ const emit = defineEmits<{
 
 <template>
   <v-dialog
+    width="auto"
     :model-value="dialog"
     style="cursor: wait"
-    width="auto"
     persistent
     @update:model-value="emit('update:dialog', $event)"
   >
     <v-card :title="title" width="512" prepend-icon="mdi-arrow-collapse-vertical">
       <template #actions>
-        <v-btn :text="t('cancel')" class="ms-auto" @click="emit('update:inProgress', false)" />
+        <v-btn class="ms-auto" :text="t('cancel')" @click="emit('update:inProgress', false)" />
       </template>
       <v-card-text>
         {{ currentFile }}
         <v-progress-linear
+          height="25"
           :indeterminate="progress === 0"
           :model-value="progress"
           color="primary"
-          height="25"
         >
           <template #default="{ value }">
             <!-- eslint-disable-next-line @intlify/vue-i18n/no-raw-text -- '%' is a universal symbol, not localizable text -->

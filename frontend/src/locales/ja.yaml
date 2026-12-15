@@ -1,0 +1,10 @@
+notification:
+  complete:
+    title: 画像変換完了
+    message: '{file}の{format}形式への変換が完了しました。'
+  batch_complete:
+    title: 画像バッチ変換完了
+    message: '{count}個の画像の{format}形式への変換が完了しました。'
+  error:
+    title: 画像変換エラー
+    message: '{message}'

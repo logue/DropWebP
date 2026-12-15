@@ -1,6 +1,21 @@
 /// <reference types="vite/client" />
 /// <reference types="@tauri-apps/api" />
 
+/**
+ * Application display name (from VITE_APP_NAME).
+ */
+declare const __APP_NAME__: string;
+
+/**
+ * Application version (from VERSION).
+ */
+declare const __APP_VERSION__: string;
+
+/**
+ * Application version (from VERSION).
+ */
+declare const __BUILD_DATE__: string;
+
 declare module '@/locales/*.yaml' {
   import type { LocaleMessageObject } from 'vue-i18n';
 
@@ -13,9 +28,19 @@ declare module '@/locales/*.yaml' {
  */
 interface ImportMetaEnv {
   /**
+   * Application display name from the root .env file.
+   */
+  readonly VITE_APP_NAME?: string;
+
+  /**
    * Optional app title for legacy usage.
    */
   readonly VITE_APP_TITLE?: string;
+
+  /**
+   * Project repository URL used in the UI.
+   */
+  readonly VITE_PROJECT_URL?: string;
 
   /**
    * Vite runtime flags.
@@ -34,6 +59,8 @@ interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
 
-declare const __APP_NAME__: string;
-declare const __APP_VERSION__: string;
-declare const __BUILD_DATE__: string;
+declare module '*.vue' {
+  import type { DefineComponent } from 'vue';
+  const component: DefineComponent<object, object, unknown>;
+  export default component;
+}

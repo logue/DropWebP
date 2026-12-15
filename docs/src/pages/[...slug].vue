@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { Collections } from '@nuxt/content';
 import { useI18n } from 'vue-i18n';
 
 import { withLeadingSlash } from 'ufo';
+
+import type { Collections } from '@nuxt/content';
 
 const route = useRoute();
 const { locale, t } = useI18n();
@@ -30,7 +31,7 @@ const { data: page } = await useAsyncData(
 </script>
 
 <template>
-  <content-renderer v-if="page" :value="page" class="markdown-body" tag="article" />
+  <content-renderer v-if="page" class="markdown-body" :value="page" tag="article" />
   <v-alert v-else :title="t('error')" type="error" variant="tonal">
     {{ t('error_description', { locale }) }}
   </v-alert>
@@ -109,9 +110,9 @@ $colors-dark: (
 }
 
 .markdown-body {
-  color-scheme: light;
   overflow-wrap: break-word;
   color: var(--md-text);
+  color-scheme: light;
 
   // Dark mode
   .v-theme--dark & {
@@ -121,8 +122,8 @@ $colors-dark: (
   // Base elements
   .octicon {
     display: inline-block;
-    fill: currentColor;
     vertical-align: text-bottom;
+    fill: currentColor;
   }
 
   details,
@@ -193,9 +194,9 @@ $colors-dark: (
 
   sub,
   sup {
+    position: relative;
     font-size: 75%;
     line-height: 0;
-    position: relative;
     vertical-align: baseline;
   }
 
@@ -209,9 +210,9 @@ $colors-dark: (
 
   // Images
   img {
-    border-style: none;
-    max-width: 100%;
     box-sizing: content-box;
+    max-width: 100%;
+    border-style: none;
     background-color: var(--md-bg);
 
     &[align='right'] {
@@ -225,8 +226,8 @@ $colors-dark: (
 
   .emoji {
     max-width: none;
-    vertical-align: text-top;
     background-color: transparent;
+    vertical-align: text-top;
   }
 
   // Typography
@@ -242,9 +243,9 @@ $colors-dark: (
     line-height: 1.25;
 
     .octicon-link {
+      visibility: hidden;
       color: var(--md-text);
       vertical-align: middle;
-      visibility: hidden;
     }
 
     &:hover .anchor {
@@ -254,12 +255,12 @@ $colors-dark: (
         visibility: visible;
 
         &:before {
+          -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>");
+          display: inline-block;
           width: 16px;
           height: 16px;
-          content: ' ';
-          display: inline-block;
           background-color: currentColor;
-          -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>");
+          content: ' ';
           mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>");
         }
       }
@@ -275,14 +276,14 @@ $colors-dark: (
   h1 {
     margin: 0.67em 0;
     padding-bottom: 0.3em;
-    font-size: 2em;
     border-bottom: 1px solid var(--md-border-alpha);
+    font-size: 2em;
   }
 
   h2 {
     padding-bottom: 0.3em;
-    font-size: 1.5em;
     border-bottom: 1px solid var(--md-border-alpha);
+    font-size: 1.5em;
   }
 
   h3 {
@@ -310,8 +311,8 @@ $colors-dark: (
   blockquote {
     margin: 0;
     padding: 0 1em;
-    color: var(--md-text-secondary);
     border-left: 0.25em solid var(--md-border);
+    color: var(--md-text-secondary);
 
     > :first-child {
       margin-top: 0;
@@ -389,17 +390,17 @@ $colors-dark: (
     padding: 0;
 
     dt {
-      padding: 0;
       margin-top: 1rem;
+      padding: 0;
       font-size: 1em;
       font-style: italic;
       font-weight: 600;
     }
 
     dd {
-      padding: 0 1rem;
       margin-bottom: 1rem;
       margin-left: 0;
+      padding: 0 1rem;
     }
   }
 
@@ -427,12 +428,12 @@ $colors-dark: (
 
   code,
   tt {
-    padding: 0.2em 0.4em;
     margin: 0;
+    padding: 0.2em 0.4em;
+    border-radius: 6px;
+    background-color: var(--md-code-bg);
     font-size: 85%;
     white-space: break-spaces;
-    background-color: var(--md-code-bg);
-    border-radius: 6px;
 
     br {
       display: none;
@@ -450,20 +451,20 @@ $colors-dark: (
   pre {
     margin-top: 0;
     margin-bottom: 0;
-    font-size: 12px;
     overflow-wrap: normal;
+    font-size: 12px;
 
     code {
       font-size: 100%;
     }
 
     > code {
-      padding: 0;
       margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
       word-break: normal;
       white-space: pre;
-      background: transparent;
-      border: 0;
     }
   }
 
@@ -471,11 +472,11 @@ $colors-dark: (
   pre {
     padding: 1rem;
     overflow: auto;
+    border-radius: 6px;
+    background-color: var(--md-bg-secondary);
     font-size: 85%;
     line-height: 1.45;
     color: var(--md-text);
-    background-color: var(--md-bg-secondary);
-    border-radius: 6px;
   }
 
   .highlight {
@@ -491,18 +492,22 @@ $colors-dark: (
   pre tt {
     display: inline;
     max-width: auto;
-    padding: 0;
     margin: 0;
+    padding: 0;
     overflow: visible;
-    line-height: inherit;
     overflow-wrap: normal;
-    background-color: transparent;
     border: 0;
+    background-color: transparent;
+    line-height: inherit;
   }
 
   kbd {
     display: inline-block;
     padding: 0.25rem;
+    border: solid 1px var(--md-border-alpha);
+    border-bottom-color: var(--md-border-alpha);
+    border-radius: 6px;
+    background-color: var(--md-kbd-bg);
     font:
       11px ui-monospace,
       'Noto Sans Mono',
@@ -510,21 +515,17 @@ $colors-dark: (
     line-height: 10px;
     color: var(--md-text);
     vertical-align: middle;
-    background-color: var(--md-kbd-bg);
-    border: solid 1px var(--md-border-alpha);
-    border-bottom-color: var(--md-border-alpha);
-    border-radius: 6px;
     box-shadow: inset 0 -1px 0 var(--md-border-alpha);
   }
 
   // Tables
   table {
-    border-spacing: 0;
-    border-collapse: collapse;
     display: block;
     width: max-content;
     max-width: 100%;
     overflow: auto;
+    border-spacing: 0;
+    border-collapse: collapse;
 
     th {
       font-weight: 600;
@@ -541,8 +542,8 @@ $colors-dark: (
     }
 
     tr {
-      background-color: var(--md-bg);
       border-top: 1px solid var(--md-border-alpha);
+      background-color: var(--md-bg);
 
       &:nth-child(2n) {
         background-color: var(--md-bg-secondary);
@@ -557,14 +558,14 @@ $colors-dark: (
   // Horizontal rule
   hr {
     box-sizing: content-box;
-    overflow: hidden;
-    background: transparent;
-    border-bottom: 1px solid var(--md-border-alpha);
     height: 0.25em;
-    padding: 0;
     margin: 1.5rem 0;
-    background-color: var(--md-border);
+    padding: 0;
+    overflow: hidden;
+    border-bottom: 1px solid var(--md-border-alpha);
     border: 0;
+    background: transparent;
+    background-color: var(--md-border);
 
     &::before,
     &::after {
@@ -579,9 +580,9 @@ $colors-dark: (
 
   // Forms
   input {
-    font: inherit;
     margin: 0;
     overflow: visible;
+    font: inherit;
     font-family: inherit;
     font-size: inherit;
     line-height: inherit;
@@ -637,8 +638,8 @@ $colors-dark: (
   }
 
   ::-webkit-file-upload-button {
-    appearance: auto;
     font: inherit;
+    appearance: auto;
   }
 
   ::placeholder {
@@ -662,8 +663,8 @@ $colors-dark: (
 
   .anchor {
     float: left;
-    padding-right: 0.25rem;
     margin-left: -20px;
+    padding-right: 0.25rem;
     line-height: 1;
 
     &:focus {
@@ -732,10 +733,10 @@ $colors-dark: (
 
   // Markdown alerts
   .markdown-alert {
-    padding: 0.5rem 1rem;
     margin-bottom: 1rem;
-    color: inherit;
+    padding: 0.5rem 1rem;
     border-left: 0.25em solid var(--md-border);
+    color: inherit;
 
     > :first-child {
       margin-top: 0;
@@ -747,8 +748,8 @@ $colors-dark: (
 
     .markdown-alert-title {
       display: flex;
-      font-weight: 500;
       align-items: center;
+      font-weight: 500;
       line-height: 1;
     }
 

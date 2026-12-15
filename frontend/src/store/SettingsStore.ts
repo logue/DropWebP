@@ -81,8 +81,8 @@ const defaultCommonOptions: CommonOptions = {
   outputPath: FolderType.Picture
 } as const;
 
-/** Global Store */
-export default defineStore(
+/** Settings Store */
+const useSettingsStore = defineStore(
   'settings',
   () => {
     /** 全般オプション */
@@ -180,3 +180,5 @@ export default defineStore(
     }
   }
 );
+
+export { useSettingsStore };

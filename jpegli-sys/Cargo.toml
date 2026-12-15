@@ -1,19 +1,13 @@
 [package]
 name = "logue-jpegli-sys"
-version = "0.2.0"
+version = "0.2.1"
 authors = ["Inflation", "Logue"]
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.1"
 description = "FFI bindings for jpegli (Google's perceptually-tuned JPEG encoder from libjxl), built directly from vendored sources without CMake."
 license = "BSD-3-Clause AND IJG"
 repository = "https://github.com/logue/DropWebP"
-include = [
-  "/src/*.rs",
-  "/vendor/**",
-  "/build.rs",
-  "/LICENSE",
-  "/LICENSE-libjpeg-turbo.md",
-]
+include = ["/src/*.rs", "/vendor/**", "/build.rs", "/LICENSE", "/LICENSE-libjpeg-turbo.md"]
 
 # Published as `logue-jpegli-sys` (crates.io name `jpegli-sys` is taken by
 # Szpadel/jpegli-rs's unmaintained crate). The library target keeps the
@@ -37,7 +31,7 @@ name = "jpegli_sys"
 libc = "0.2"
 
 [build-dependencies]
-cc = "1.6"
+cc = "1.14"
 pkg-config = "0.3"
 vcpkg = "0.2"
 

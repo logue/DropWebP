@@ -1,49 +1,62 @@
-# Logs
-logs
-*.log
-pnpm-debug.log*
-lerna-debug.log*
-build-log.txt
+# AI Agent local directories (DO NOT COMMIT)
+.agent/
+.agents/
+.claude/
+.cursor/
+.windsurf/
 
-node_modules
-.DS_Store
-dist
-dist-ssr
-coverage
-*.local
-.pnpm
-.pnpm-store
+# Dependencies
+node_modules/
 
-# Editor directories and files
+# Build / Cache
+.cache/
+.cargo/config.toml
+.data/
+.mf/
+.nitro/
+.nuxt/
+.output/
+.pnpm/crates/
+.rstack/
+!.rstack/hooks/
+.vitest/
+
+# Test Report
+coverage/
+playwright-report/
+reports/
+test-results/
+
+# Production / Build output
+target/
+dist/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Lockfiles
+*.lock
+!Cargo.lock
+# pnpm-lock.yaml # as you need to commit this file for reproducible builds
+# pnpm-workspace.yaml # as you need to commit this file for reproducible builds
+
+# IDE
 .vscode/*
 !.vscode/extensions.json
-.idea
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+!.vscode/mcp.json
+!.vscode/settings.json
 
-*.tsbuildinfo
+# Local
+/local
+.DS_Store
+*.local
+*.log*
+*.seed
+Thumbs.db
 
-.eslintcache
-
-# Cypress
-/cypress/videos/
-/cypress/screenshots/
-
-# Vitest
-__screenshots__/
-test-results/
-playwright-report/
-
-# Special File
-.husky/
-
-# Tauri / Rust
-.cargo/
-/target/
-/gen/schemas
+# Rust
 **/*.rs.bk
 *.pdb
 

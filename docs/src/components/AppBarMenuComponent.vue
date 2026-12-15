@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import LocaleSelector from './LocaleSelector.vue';
-
 import useConfigStore from '@/store/ConfigStore';
+
+import LocaleSelector from './LocaleSelector.vue';
 
 const { t } = useI18n();
 /** Config Store */
@@ -26,9 +26,9 @@ const configStore = useConfigStore();
     <template #activator="{ props }">
       <v-btn
         v-bind="props"
+        href="http://github.com/logue/DropWebP"
         icon="mdi-github"
         variant="plain"
-        href="http://github.com/logue/DropWebP"
         target="_blank"
       />
     </template>

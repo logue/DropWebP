@@ -132,16 +132,16 @@ cargo build --release
 3. **Tauri Commands**: Call via `@tauri-apps/api/core`:
 
    ```typescript
-   import { invoke } from "@tauri-apps/api/core";
-   const result = await invoke<string>("my_command", { param: "value" });
+   import { invoke } from '@tauri-apps/api/core';
+   const result = await invoke<string>('my_command', { param: 'value' });
    ```
 
 4. **Tauri Events**: Listen for events from Rust backend:
 
    ```typescript
-   import { listen } from "@tauri-apps/api/event";
-   await listen("my-event", (event) => {
-     console.log("Received:", event.payload);
+   import { listen } from '@tauri-apps/api/event';
+   await listen('my-event', event => {
+     console.log('Received:', event.payload);
    });
    ```
 
@@ -161,7 +161,7 @@ cargo build --release
 
 ### Tauri ↔ Frontend Communication
 
-- **Commands** (`command.rs`): Sample commands: `echo_message()`, `get_app_version()`, `process_data()`
+- **Commands** (`command.rs`): `convert`, `convert_with_progress`, `get_path_info`, `delete_path`, `estimate_size`
 - **Plugins**: dialog, fs, notification, opener, os (via `@tauri-apps/plugin-*`)
 
 ### Platform-Specific Code

@@ -1,9 +1,9 @@
 [package]
 name = "jpegli"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Kornel <kornel@geekhood.net>", "Piotr Rogowski <piotrekrogowski@gmail.com>", "Logue"]
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.1"
 description = "Higher-level wrapper for Jpegli library"
 license = "BSD-3-Clause"
 repository = "https://github.com/logue/DropWebP"

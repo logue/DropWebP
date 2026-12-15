@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
 /** 言語セレクター */
 import { useConfigStore } from '@/store';
-import { useI18n } from 'vue-i18n';
 
 /** vue i18n */
 const { t, availableLocales } = useI18n();
@@ -31,8 +32,8 @@ function changeLocale(newLocale: string) {
       <v-list-item
         v-for="lang in availableLocales"
         :key="lang"
-        :active="configStore.locale === lang"
         :title="t(`${lang}`)"
+        :active="configStore.locale === lang"
         @click="changeLocale(lang)"
       />
     </v-list>

@@ -1,8 +1,9 @@
-import { useSettingsStore } from '@/store';
 import { toRaw } from 'vue';
 
 import { invoke } from '@tauri-apps/api/core';
 import { join } from '@tauri-apps/api/path';
+
+import { useSettingsStore } from '@/store';
 
 import { useFileSystem } from './useFileSystem';
 

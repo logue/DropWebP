@@ -1,0 +1,10 @@
+notification:
+  complete:
+    title: Image Conversion Complete
+    message: Conversion of {file} to {format} format is complete.
+  batch_complete:
+    title: Image Batch Conversion Complete
+    message: Conversion of {count} images to {format} format is complete.
+  error:
+    title: Image Conversion Error
+    message: '{message}'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useSettingsStore } from '@/store';
 import { useI18n } from 'vue-i18n';
 
+import { useSettingsStore } from '@/store';
 import { EncoderSpeed, ColorEncoding } from '@/types/JxlTypes'; // Adjust the import path as needed
 
 const { t } = useI18n();
@@ -20,6 +20,7 @@ const settingsStore = useSettingsStore();
       />
       <v-slider
         v-model="settingsStore.jxlOptions.quality"
+        type="number"
         :disabled="settingsStore.jxlOptions.lossless"
         :hint="t('quality_hint', { min: 0.5, max: 3.0 })"
         :label="t('quality', { min: 0.1, max: 15.0 })"
@@ -27,7 +28,6 @@ const settingsStore = useSettingsStore();
         max="15.0"
         min="0.1"
         step="0.1"
-        type="number"
         persistent-hint
         thumb-label
       >
@@ -86,13 +86,13 @@ const settingsStore = useSettingsStore();
       />
       <v-slider
         v-model="settingsStore.jxlOptions.decodingSpeed"
+        type="number"
         :hint="t('decoding_speed_hint')"
         :label="t('decoding_speed', { min: 0, max: 4 })"
         color="primary"
         max="4"
         min="0"
         step="1"
-        type="number"
         persistent-hint
       >
         <template #append>
@@ -105,11 +105,11 @@ const settingsStore = useSettingsStore();
       </v-slider>
       <v-number-input
         v-model="settingsStore.jxlOptions.initBufferSize"
+        type="number"
         :hint="t('init_buffer_size_hint')"
         :label="t('init_buffer_size')"
         :min="32"
         :step="32"
-        type="number"
         clearable
         persistent-hint
       />

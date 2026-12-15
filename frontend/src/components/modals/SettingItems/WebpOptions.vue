@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useSettingsStore } from '@/store';
 import { useI18n } from 'vue-i18n';
 
+import { useSettingsStore } from '@/store';
 import { WebPImageHint, WebPPreset } from '@/types/WebpTypes';
 
 const { t } = useI18n();
@@ -24,6 +24,7 @@ const settingsStore = useSettingsStore();
       <!-- エンコード方法 -->
       <v-slider
         v-model="settingsStore.webpOptions.method"
+        type="number"
         :disabled="settingsStore.webpOptions.lossless"
         :hint="t('method_hint')"
         :label="t('method', { min: 0, max: 6 })"
@@ -31,7 +32,6 @@ const settingsStore = useSettingsStore();
         :min="0"
         color="primary"
         step="1"
-        type="number"
         persistent-hint
       >
         <template #append>
@@ -78,6 +78,7 @@ const settingsStore = useSettingsStore();
       <!-- 品質スライダー（ロスレス時は無効化） -->
       <v-slider
         v-model="settingsStore.webpOptions.quality"
+        type="number"
         :disabled="settingsStore.webpOptions.lossless"
         :hint="t('quality_hint')"
         :label="t('quality', { min: 0, max: 100 })"
@@ -85,7 +86,6 @@ const settingsStore = useSettingsStore();
         :min="0"
         color="primary"
         step="0.1"
-        type="number"
         persistent-hint
       >
         <template #append>
@@ -96,6 +96,7 @@ const settingsStore = useSettingsStore();
       <!-- アルファ品質 -->
       <v-slider
         v-model="settingsStore.webpOptions.alphaQuality"
+        type="number"
         :disabled="settingsStore.webpOptions.lossless"
         :hint="t('alpha_quality_hint')"
         :label="t('alpha_quality', { min: 0, max: 100 })"
@@ -103,7 +104,6 @@ const settingsStore = useSettingsStore();
         :min="0"
         color="primary"
         step="1"
-        type="number"
         persistent-hint
       >
         <template #append>
@@ -129,6 +129,7 @@ const settingsStore = useSettingsStore();
       <!-- フィルタ強度（自動フィルタOFF時のみ有効） -->
       <v-slider
         v-model="settingsStore.webpOptions.filterStrength"
+        type="number"
         :disabled="settingsStore.webpOptions.autofilter || settingsStore.webpOptions.lossless"
         :hint="t('filter_strength_hint')"
         :label="t('filter_strength', { min: 0, max: 100 })"
@@ -136,7 +137,6 @@ const settingsStore = useSettingsStore();
         :min="0"
         color="primary"
         step="1"
-        type="number"
         persistent-hint
       >
         <template #append>
@@ -151,6 +151,7 @@ const settingsStore = useSettingsStore();
       <!-- フィルタシャープネス -->
       <v-slider
         v-model="settingsStore.webpOptions.filterSharpness"
+        type="number"
         :disabled="settingsStore.webpOptions.autofilter || settingsStore.webpOptions.lossless"
         :hint="t('filter_sharpness_hint')"
         :label="t('filter_sharpness', { min: 0, max: 7 })"
@@ -158,7 +159,6 @@ const settingsStore = useSettingsStore();
         :min="0"
         color="primary"
         step="1"
-        type="number"
         persistent-hint
       >
         <template #append>
@@ -173,6 +173,7 @@ const settingsStore = useSettingsStore();
       <!-- SNS強度 -->
       <v-slider
         v-model="settingsStore.webpOptions.snsStrength"
+        type="number"
         :disabled="settingsStore.webpOptions.autofilter || settingsStore.webpOptions.lossless"
         :hint="t('sns_strength_hint')"
         :label="t('sns_strength', { min: 0, max: 100 })"
@@ -180,7 +181,6 @@ const settingsStore = useSettingsStore();
         :min="0"
         color="primary"
         step="1"
-        type="number"
         persistent-hint
       >
         <template #append>

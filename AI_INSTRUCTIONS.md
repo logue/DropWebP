@@ -450,32 +450,34 @@ fn main() {
 
 ```vue
 <script setup lang="ts">
-import { ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
-import { useGlobalStore } from "@/store";
-import { useNotification } from "@/composables/useNotification";
+import { ref } from 'vue';
+
+import { invoke } from '@tauri-apps/api/core';
+
+import { useNotification } from '@/composables/useNotification';
+import { useGlobalStore } from '@/store';
 
 const globalStore = useGlobalStore();
 const notification = useNotification();
 
-const inputText = ref("");
-const outputText = ref("");
-const appVersion = ref("");
+const inputText = ref('');
+const outputText = ref('');
+const appVersion = ref('');
 
 const handleProcess = async () => {
   if (!inputText.value) {
-    notification.error("Please enter some text");
+    notification.error('Please enter some text');
     return;
   }
 
   globalStore.setLoading(true);
 
   try {
-    const result = await invoke<string>("echo_message", {
-      message: inputText.value,
+    const result = await invoke<string>('echo_message', {
+      message: inputText.value
     });
     outputText.value = result;
-    notification.success("Processed successfully");
+    notification.success('Processed successfully');
   } catch (error) {
     notification.error(`Error: ${error}`);
   } finally {
@@ -485,9 +487,9 @@ const handleProcess = async () => {
 
 const getVersion = async () => {
   try {
-    appVersion.value = await invoke<string>("get_app_version");
+    appVersion.value = await invoke<string>('get_app_version');
   } catch (error) {
-    console.error("Failed to get version:", error);
+    console.error('Failed to get version:', error);
   }
 };
 
@@ -505,14 +507,12 @@ getVersion();
             Sample Application
           </v-card-title>
 
-          <v-card-subtitle v-if="appVersion"
-            >Version: {{ appVersion }}</v-card-subtitle
-          >
+          <v-card-subtitle v-if="appVersion">Version: {{ appVersion }}</v-card-subtitle>
 
           <v-card-text>
             <p class="text-body-1 mb-4">
-              This is a template application built with Tauri v2 and Vue 3.
-              Replace this content with your own application logic.
+              This is a template application built with Tauri v2 and Vue 3. Replace this content
+              with your own application logic.
             </p>
 
             <v-divider class="mb-4" />
@@ -526,12 +526,7 @@ getVersion();
               class="mb-4"
             />
 
-            <v-btn
-              color="primary"
-              size="large"
-              prepend-icon="mdi-send"
-              @click="handleProcess"
-            >
+            <v-btn color="primary" size="large" prepend-icon="mdi-send" @click="handleProcess">
               Process
             </v-btn>
 
@@ -628,7 +623,7 @@ code {
   background-color: rgba(0, 0, 0, 0.05);
   padding: 2px 6px;
   border-radius: 4px;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
 }
 </style>
 ```
@@ -638,8 +633,8 @@ code {
 **UPDATE to generic file operations:**
 
 ```typescript
-import { open, save } from "@tauri-apps/plugin-dialog";
-import { readFile, writeFile, exists } from "@tauri-apps/plugin-fs";
+import { open, save } from '@tauri-apps/plugin-dialog';
+import { readFile, writeFile, exists } from '@tauri-apps/plugin-fs';
 
 export function useFileSystem() {
   /**
@@ -651,7 +646,7 @@ export function useFileSystem() {
   }) => {
     return await open({
       multiple: options?.multiple ?? false,
-      filters: options?.filters,
+      filters: options?.filters
     });
   };
 
@@ -660,7 +655,7 @@ export function useFileSystem() {
    */
   const selectFolder = async () => {
     return await open({
-      directory: true,
+      directory: true
     });
   };
 
@@ -673,7 +668,7 @@ export function useFileSystem() {
   }) => {
     return await save({
       defaultPath: options?.defaultPath,
-      filters: options?.filters,
+      filters: options?.filters
     });
   };
 
@@ -704,7 +699,7 @@ export function useFileSystem() {
     saveFile,
     readFileContents,
     writeFileContents,
-    fileExists,
+    fileExists
   };
 }
 ```
@@ -747,47 +742,47 @@ VERSION=1.0.0
 
 ```yaml
 app:
-  title: "Tauri Vue3 App"
-  description: "A modern desktop application"
+  title: 'Tauri Vue3 App'
+  description: 'A modern desktop application'
 
 menu:
-  file: "File"
-  open: "Open"
-  save: "Save"
-  quit: "Quit"
-  edit: "Edit"
-  preferences: "Preferences"
-  view: "View"
-  help: "Help"
-  about: "About"
-  documentation: "Documentation"
+  file: 'File'
+  open: 'Open'
+  save: 'Save'
+  quit: 'Quit'
+  edit: 'Edit'
+  preferences: 'Preferences'
+  view: 'View'
+  help: 'Help'
+  about: 'About'
+  documentation: 'Documentation'
 
 message:
-  success: "Operation successful"
-  error: "An error occurred"
-  processing: "Processing..."
-  loading: "Loading..."
-  saved: "Saved successfully"
-  cancelled: "Operation cancelled"
+  success: 'Operation successful'
+  error: 'An error occurred'
+  processing: 'Processing...'
+  loading: 'Loading...'
+  saved: 'Saved successfully'
+  cancelled: 'Operation cancelled'
 
 button:
-  ok: "OK"
-  cancel: "Cancel"
-  save: "Save"
-  close: "Close"
-  apply: "Apply"
+  ok: 'OK'
+  cancel: 'Cancel'
+  save: 'Save'
+  close: 'Close'
+  apply: 'Apply'
 
 label:
-  input: "Input"
-  output: "Output"
-  settings: "Settings"
-  language: "Language"
-  theme: "Theme"
+  input: 'Input'
+  output: 'Output'
+  settings: 'Settings'
+  language: 'Language'
+  theme: 'Theme'
 
 theme:
-  light: "Light"
-  dark: "Dark"
-  auto: "Auto"
+  light: 'Light'
+  dark: 'Dark'
+  auto: 'Auto'
 ```
 
 **REPLICATE for other languages:**

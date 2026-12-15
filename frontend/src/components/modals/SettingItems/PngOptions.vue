@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { useSettingsStore } from '@/store';
 import { useI18n } from 'vue-i18n';
+
+import { useSettingsStore } from '@/store';
 
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
@@ -82,8 +83,8 @@ const settingsStore = useSettingsStore();
           <template #activator="{ props }">
             <v-radio
               v-bind="props"
-              :label="t('interlace_item.no_change')"
               :value="null"
+              :label="t('interlace_item.no_change')"
               color="primary"
             />
           </template>
@@ -92,8 +93,8 @@ const settingsStore = useSettingsStore();
           <template #activator="{ props }">
             <v-radio
               v-bind="props"
-              :label="t('interlace_item.disabled')"
               :value="false"
+              :label="t('interlace_item.disabled')"
               color="primary"
             />
           </template>
@@ -102,8 +103,8 @@ const settingsStore = useSettingsStore();
           <template #activator="{ props }">
             <v-radio
               v-bind="props"
-              :label="t('interlace_item.enabled')"
               :value="true"
+              :label="t('interlace_item.enabled')"
               color="primary"
             />
           </template>

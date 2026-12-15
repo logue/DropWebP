@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
-import { ref, type Ref } from 'vue';
+import { type Ref, ref } from 'vue';
 
 /** Global Store */
-export default defineStore('global', () => {
+const useGlobalStore = defineStore('global', () => {
   // State
 
   /** Loading overlay */
@@ -52,5 +52,15 @@ export default defineStore('global', () => {
     snackbarColor.value = color;
   }
 
-  return { loading, progress, message, snackbarColor, setLoading, setProgress, setMessage };
+  return {
+    loading,
+    progress,
+    message,
+    snackbarColor,
+    setLoading,
+    setProgress,
+    setMessage
+  };
 });
+
+export { useGlobalStore };

@@ -7,10 +7,16 @@ import Meta from '@/types/Meta';
 
 const { t } = useI18n();
 
-const PROJECT_SITE = 'https://logue.dev/DropWebP/';
+/** Application display name. */
+const APP_NAME = import.meta.env.VITE_APP_NAME || 'Drop Compress Image';
+/** Project website URL. */
+const PROJECT_SITE = import.meta.env.VITE_PROJECT_URL || 'https://logue.dev/DropWebP/';
+/** Whether the app runs on macOS (dialog button order follows the platform convention). */
+const isMac = navigator.userAgent.includes('Mac');
 </script>
 
 <template>
+  <!-- eslint-disable @intlify/vue-i18n/no-raw-text -->
   <v-dialog width="auto">
     <template #activator="{ props: dialogProps }">
       <v-tooltip :text="t('about_title')" location="bottom">
@@ -26,14 +32,17 @@ const PROJECT_SITE = 'https://logue.dev/DropWebP/';
     <template #default="{ isActive }">
       <v-card :title="t('about_title')" width="360">
         <v-card-text class="text-center">
-          <!-- eslint-disable @intlify/vue-i18n/no-raw-text -- App brand name and build metadata are not localizable -->
-          <h2>Drop Compress Image</h2>
+          <h2>{{ APP_NAME }}</h2>
           <p>
-            Version {{ Meta.version }}
+            Version
+            <var>{{ Meta.version }}</var>
             <br />
-            <small>(Build: {{ Meta.date }})</small>
+            <small>
+              (Build:
+              <var>{{ Meta.date }}</var>
+              )
+            </small>
           </p>
-          <!-- eslint-enable @intlify/vue-i18n/no-raw-text -->
           <p>
             <a :href="PROJECT_SITE" target="_blank" @click.prevent="openUrl(PROJECT_SITE)">
               {{ PROJECT_SITE }}
@@ -41,8 +50,15 @@ const PROJECT_SITE = 'https://logue.dev/DropWebP/';
           </p>
         </v-card-text>
         <v-card-actions>
+          <v-btn v-if="isMac" color="primary" text="OK" @click="isActive.value = false" />
           <v-spacer />
-          <v-btn color="primary" class="ms-auto" text="OK" @click="isActive.value = false" />
+          <v-btn
+            v-if="!isMac"
+            class="ms-auto"
+            color="primary"
+            text="OK"
+            @click="isActive.value = false"
+          />
         </v-card-actions>
       </v-card>
     </template>

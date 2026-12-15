@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { useSettingsStore } from '@/store';
 import { useI18n } from 'vue-i18n';
+
+import { useSettingsStore } from '@/store';
 
 const settingsStore = useSettingsStore();
 const { t } = useI18n();

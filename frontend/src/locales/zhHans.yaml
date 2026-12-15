@@ -1,0 +1,10 @@
+notification:
+  complete:
+    title: 图片转换完成
+    message: '{file} 的 {format} 格式转换已完成。'
+  batch_complete:
+    title: 图片批量转换完成
+    message: '{count} 个图片的 {format} 格式转换已完成。'
+  error:
+    title: 图片转换错误
+    message: '{message}'

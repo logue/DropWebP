@@ -1,0 +1,10 @@
+notification:
+  complete:
+    title: 이미지 변환 완료
+    message: '{file}의 {format} 형식 변환이 완료되었습니다.'
+  batch_complete:
+    title: 이미지 일괄 변환 완료
+    message: '{count}개의 이미지의 {format} 형식 변환이 완료되었습니다.'
+  error:
+    title: 이미지 변환 오류
+    message: '{message}'

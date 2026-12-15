@@ -11,3 +11,7 @@ trim_trailing_whitespace = true
 [*.nuspec]
 indent_style = space
 indent_size = 2
+
+[*.rs]
+indent_style = space
+indent_size = 4

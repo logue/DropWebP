@@ -1,9 +1,12 @@
-import { useGlobalStore, useSettingsStore } from '@/store';
 import { nextTick } from 'vue';
 import type { ComposerTranslation } from 'vue-i18n';
 
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { useSound } from '@vueuse/sound';
+
+import completeSound from '@/assets/sounds/complete.mp3';
+import errorSound from '@/assets/sounds/error.mp3';
+import { useGlobalStore, useSettingsStore } from '@/store';
 
 import { useConversionState } from './useConversionState';
 import { useDragAndDrop } from './useDragAndDrop';
@@ -12,9 +15,6 @@ import { useFormatConfig } from './useFormatConfig';
 import { useImageConverter } from './useImageConverter';
 import { useNotification } from './useNotification';
 import { usePaste } from './usePaste';
-
-import completeSound from '@/assets/sounds/complete.mp3';
-import errorSound from '@/assets/sounds/error.mp3';
 
 /**
  * Composable that orchestrates the image conversion workflow,
@@ -89,7 +89,7 @@ export function useImageConversionController(t: ComposerTranslation) {
         const errorMessage = e instanceof Error ? e.message : String(e);
         globalStore.setMessage(errorMessage, 'red');
 
-        if (settingsStore.commonOptions.notify) notifyError(errorMessage);
+        if (settingsStore.commonOptions.notify) await notifyError(errorMessage);
         if (settingsStore.commonOptions.sound) playErrorSound();
         return;
       }
@@ -108,10 +108,10 @@ export function useImageConversionController(t: ComposerTranslation) {
     if (settingsStore.commonOptions.notify) {
       const format = settingsStore.commonOptions.format;
       if (files.length > 1) {
-        notifyBatchComplete(files.length, format);
+        await notifyBatchComplete(files.length, format);
       } else if (files.length === 1 && files[0]) {
         const pathInfo = await fileSystem.pathInfo(files[0]);
-        notifyConversionComplete(pathInfo.fileName, format);
+        await notifyConversionComplete(pathInfo.fileName, format);
       }
     }
 

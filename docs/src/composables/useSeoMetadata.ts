@@ -36,7 +36,11 @@ export const useSeoMetadata = () => {
 
   // hreflangタグ
   const hreflangLinks = computed(() => {
-    const links = [];
+    const links: Array<{
+      rel: 'alternate';
+      hreflang: string;
+      href: string;
+    }> = [];
 
     // x-default（英語）
     links.push({

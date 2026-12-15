@@ -8,14 +8,14 @@ The encoder module now supports progress callbacks for monitoring encoding opera
 
 ## Supported Encoders
 
-| Encoder | Progress Support | Notes |
-|---------|-----------------|-------|
-| **WebP** | ✅ Full Support | Uses libwebp's native progress hook API for lossy encoding. Lossless encoding provides coarse-grained updates only. |
-| **PNG** | ✅ Approximate | Progress is estimated based on encoding stages (header, data, optimization). No fine-grained updates available. |
-| AVIF (ravif) | ❌ Not Supported | The `ravif` crate does not provide progress callback APIs. |
-| JPEG (mozjpeg) | ❌ Not Supported | The `mozjpeg` crate does not expose progress callbacks. |
-| JPEG XL (jpegxl-rs) | ❌ Not Supported | The `jpegxl-rs` crate does not provide progress callback APIs. |
-| JPEG 2000 | ❌ Not Supported | No progress API available. |
+| Encoder             | Progress Support | Notes                                                                                                               |
+| ------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **WebP**            | ✅ Full Support  | Uses libwebp's native progress hook API for lossy encoding. Lossless encoding provides coarse-grained updates only. |
+| **PNG**             | ✅ Approximate   | Progress is estimated based on encoding stages (header, data, optimization). No fine-grained updates available.     |
+| AVIF (ravif)        | ❌ Not Supported | The `ravif` crate does not provide progress callback APIs.                                                          |
+| JPEG (mozjpeg)      | ❌ Not Supported | The `mozjpeg` crate does not expose progress callbacks.                                                             |
+| JPEG XL (jpegxl-rs) | ❌ Not Supported | The `jpegxl-rs` crate does not provide progress callback APIs.                                                      |
+| JPEG 2000           | ❌ Not Supported | No progress API available.                                                                                          |
 
 ## Usage
 
@@ -77,6 +77,7 @@ let result = encode_with_progress(
 ## Progress Stages
 
 ### WebP Lossy Encoding
+
 - 0-10%: Analysis
 - 10-20%: Pixel data extraction
 - 20-40%: Tone mapping (if HDR detected)
@@ -85,12 +86,14 @@ let result = encode_with_progress(
 - 90-100%: Finalization and ICC profile embedding
 
 ### WebP Lossless Encoding
+
 - 0-20%: Analysis and preparation
 - 20-50%: Encoding (single-step, no intermediate progress)
 - 50-90%: Complete
 - 90-100%: Finalization
 
 ### PNG Encoding
+
 - 0-10%: Starting
 - 10-20%: Image data preparation
 - 20-40%: PNG header and image data writing
@@ -102,6 +105,7 @@ let result = encode_with_progress(
 ## Built-in Callbacks
 
 ### ConsoleProgressCallback
+
 Logs progress to stdout/stderr:
 
 ```rust
@@ -109,6 +113,7 @@ let callback = Arc::new(ConsoleProgressCallback::new("WebP"));
 ```
 
 ### NoOpProgressCallback
+
 No-op callback for testing or when progress monitoring is not needed:
 
 ```rust

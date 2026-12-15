@@ -40,38 +40,38 @@ const tab = ref('common');
               <v-list nav>
                 <v-list-item
                   :title="t('common_options')"
-                  :active="tab === 'common'"
                   value="common"
+                  :active="tab === 'common'"
                   @click="tab = 'common'"
                 />
                 <v-list-item
                   :title="t('webp_options')"
-                  :active="tab === 'webp'"
                   value="webp"
+                  :active="tab === 'webp'"
                   @click="tab = 'webp'"
                 />
                 <v-list-item
                   :title="t('avif_options')"
-                  :active="tab === 'avif'"
                   value="avif"
+                  :active="tab === 'avif'"
                   @click="tab = 'avif'"
                 />
                 <v-list-item
                   :title="t('jxl_options')"
-                  :active="tab === 'jxl'"
                   value="jxl"
+                  :active="tab === 'jxl'"
                   @click="tab = 'jxl'"
                 />
                 <v-list-item
                   :title="t('png_options')"
-                  :active="tab === 'png'"
                   value="png"
+                  :active="tab === 'png'"
                   @click="tab = 'png'"
                 />
                 <v-list-item
                   :title="t('jpeg_options')"
-                  :active="tab === 'jpeg'"
                   value="jpeg"
+                  :active="tab === 'jpeg'"
                   @click="tab = 'jpeg'"
                 />
               </v-list>

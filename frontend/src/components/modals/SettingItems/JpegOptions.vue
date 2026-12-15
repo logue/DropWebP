@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { useSettingsStore } from '@/store';
 import { useI18n } from 'vue-i18n';
+
+import { useSettingsStore } from '@/store';
 
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
@@ -34,13 +35,13 @@ const settingsStore = useSettingsStore();
       </v-switch>
       <v-slider
         v-model="settingsStore.jpegOptions.quality"
+        type="number"
         :hint="t('quality_hint')"
         :label="t('quality', { min: 1, max: 100 })"
         color="primary"
         max="100"
         min="1"
         step="1"
-        type="number"
         persistent-hint
       >
         <template #append>

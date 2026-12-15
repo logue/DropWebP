@@ -7,17 +7,17 @@ export function useDragAndDrop(callback: (paths: string[]) => Promise<void>) {
 
   onMounted(async () => {
     // ドラッグホバー開始
-    listen('tauri://drag-enter', () => {
+    await listen('tauri://drag-enter', () => {
       isDragging.value = true;
     });
 
     // ドラッグホバー終了
-    listen('tauri://drag-leave', () => {
+    await listen('tauri://drag-leave', () => {
       isDragging.value = false;
     });
 
     // ドロップイベント
-    listen('tauri://drag-drop', async e => {
+    await listen('tauri://drag-drop', async e => {
       isDragging.value = false;
       const inputs = (e.payload as { paths: string[] }).paths;
       await callback(inputs);

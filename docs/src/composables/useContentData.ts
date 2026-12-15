@@ -8,7 +8,7 @@ import webp from '@/assets/WebPLogo.svg';
 import png from '@/assets/zopfli-logo.png';
 
 export const useContentData = () => {
-  const { tm } = useI18n();
+  const i18n = useI18n();
 
   // 機能リスト
   const features = [
@@ -50,7 +50,7 @@ export const useContentData = () => {
   // 型安全なdescriptionの取得
   const leadDescriptions = computed(() => {
     try {
-      const descriptions = tm('lead.description') as unknown;
+      const descriptions = i18n.tm('lead.description') as unknown;
       return Array.isArray(descriptions) ? (descriptions as string[]) : [];
     } catch {
       return [];
@@ -66,7 +66,7 @@ export const useContentData = () => {
    */
   const getFormatDescriptions = (key: string) => {
     try {
-      const descriptions = tm(`format.${key}.description`) as unknown;
+      const descriptions = i18n.tm(`format.${key}.description`) as unknown;
       return Array.isArray(descriptions) ? (descriptions as string[]) : [];
     } catch {
       return [];
