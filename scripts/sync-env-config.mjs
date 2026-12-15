@@ -100,7 +100,12 @@ const main = () => {
   );
   tauriConfig.version = version;
   tauriConfig.identifier = identifier;
-  tauriConfig.productName = appName;
+  // Naming policy (kept in sync with scripts/sync-tauri-config-from-env.mjs):
+  // the human-readable name (e.g. "Drop Compress Image") is only used for the
+  // window title, while productName / mainBinaryName stay kebab-case because
+  // productName drives bundle/installer file names and the Win32 exe's
+  // "ProductName" resource field.
+  tauriConfig.productName = appNameKebab;
   tauriConfig.mainBinaryName = appNameKebab;
 
   if (Array.isArray(tauriConfig?.app?.windows) && tauriConfig.app.windows.length > 0) {
@@ -122,7 +127,8 @@ const main = () => {
   console.log('Synced app metadata from .env');
   console.log(`- version: ${version}`);
   console.log(`- identifier: ${identifier}`);
-  console.log(`- appName: ${appName}`);
+  console.log(`- windowTitle: ${appName}`);
+  console.log(`- productName: ${appNameKebab}`);
   console.log(`- mainBinaryName: ${appNameKebab}`);
 };
 

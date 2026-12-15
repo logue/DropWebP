@@ -65,6 +65,7 @@ This repository is the Drop Compress Image application.
 
 - Build scripts use `scripts/run-tauri-dev.mjs` and `scripts/run-tauri-build.mjs` (not the inline sync+tauri approach).
 - `scripts/sync-tauri-config-from-env.mjs` is called by `run-tauri-dev.mjs` to sync version/identifier.
+- Naming: the product's display name is "Drop Compress Image" (window title, UI). The identifier (`dev.logue.drop-compress-image`), `mainBinaryName` and Tauri `productName` (which drives installer/bundle file names) are kebab-case (`APP_NAME_KEBAB`). Both `sync-env-config.mjs` and `sync-tauri-config-from-env.mjs` must follow this.
 - Windows builds require LLVM/Clang and NASM for AVIF/JXL encoding; native codecs are linked via vcpkg.
 - Formatter `printWidth` is 100 (inherited from the former Prettier config).
 
