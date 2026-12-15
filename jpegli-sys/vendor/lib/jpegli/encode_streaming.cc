@@ -1,18 +1,24 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
 #include "lib/jpegli/encode_streaming.h"
 
-#include <cmath>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 
+#include "lib/base/compiler_specific.h"
 #include "lib/jpegli/bit_writer.h"
 #include "lib/jpegli/bitstream.h"
+#include "lib/jpegli/common.h"
+#include "lib/jpegli/common_internal.h"
+#include "lib/jpegli/encode_internal.h"
 #include "lib/jpegli/entropy_coding.h"
-#include "lib/jpegli/error.h"
 #include "lib/jpegli/memory_manager.h"
-#include "lib/jxl/base/bits.h"
 
 #undef HWY_TARGET_INCLUDE
 #define HWY_TARGET_INCLUDE "lib/jpegli/encode_streaming.cc"
@@ -31,7 +37,7 @@ static const int kStreamingModeTokens = 1;
 static const int kStreamingModeBits = 2;
 
 namespace {
-void ZigZagShuffle(int32_t* JXL_RESTRICT block) {
+void ZigZagShuffle(int32_t* JPEGLI_RESTRICT block) {
   // TODO(szabadka) SIMDify this.
   int32_t tmp[DCTSIZE2];
   tmp[0] = block[0];
@@ -108,20 +114,20 @@ void ProcessiMCURow(j_compress_ptr cinfo) {
   JpegBitWriter* bw = &m->bw;
   int xsize_mcus = DivCeil(cinfo->image_width, 8 * cinfo->max_h_samp_factor);
   int ysize_mcus = DivCeil(cinfo->image_height, 8 * cinfo->max_v_samp_factor);
-  int mcu_y = m->next_iMCU_row;
+  size_t mcu_y = m->next_iMCU_row;
   int32_t* block = m->block_tmp;
   int32_t* symbols = m->block_tmp + DCTSIZE2;
   int32_t* nonzero_idx = m->block_tmp + 3 * DCTSIZE2;
-  coeff_t* JXL_RESTRICT last_dc_coeff = m->last_dc_coeff;
+  coeff_t* JPEGLI_RESTRICT last_dc_coeff = m->last_dc_coeff;
   bool adaptive_quant = m->use_adaptive_quantization && m->psnr_target == 0;
-  JBLOCKARRAY ba[kMaxComponents];
+  JBLOCKARRAY blocks[kMaxComponents];
   if (kMode == kStreamingModeCoefficients) {
     for (int c = 0; c < cinfo->num_components; ++c) {
       jpeg_component_info* comp = &cinfo->comp_info[c];
       int by0 = mcu_y * comp->v_samp_factor;
       int block_rows_left = comp->height_in_blocks - by0;
       int max_block_rows = std::min(comp->v_samp_factor, block_rows_left);
-      ba[c] = (*cinfo->mem->access_virt_barray)(
+      blocks[c] = (*cinfo->mem->access_virt_barray)(
           reinterpret_cast<j_common_ptr>(cinfo), m->coeff_buffers[c], by0,
           max_block_rows, true);
     }
@@ -161,7 +167,7 @@ void ProcessiMCURow(j_compress_ptr cinfo) {
         dc_code = &m->coding_tables[m->context_map[c]];
         ac_code = &m->coding_tables[m->context_map[c + 4]];
       }
-      float* JXL_RESTRICT qmc = m->quant_mul[c];
+      float* JPEGLI_RESTRICT qmc = m->quant_mul[c];
       const size_t stride = m->raw_data[c]->stride();
       const int h_factor = m->h_factor[c];
       const float* zero_bias_offset = m->zero_bias_offset[c];
@@ -189,7 +195,7 @@ void ProcessiMCURow(j_compress_ptr cinfo) {
                                   aq_strength, zero_bias_offset, zero_bias_mul,
                                   m->dct_buffer, block);
           if (kMode == kStreamingModeCoefficients) {
-            JCOEF* cblock = &ba[c][iy][bx][0];
+            JCOEF* cblock = &blocks[c][iy][bx][0];
             for (int k = 0; k < DCTSIZE2; ++k) {
               cblock[k] = block[kJPEGNaturalOrder[k]];
             }

@@ -1,28 +1,28 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
 #include "lib/jpegli/adaptive_quantization.h"
 
-#include <jxl/types.h>
-#include <stddef.h>
-#include <stdlib.h>
-
 #include <algorithm>
-#include <cmath>
-#include <limits>
-#include <string>
-#include <vector>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+
+#include "lib/base/types.h"
+#include "lib/jpegli/common.h"
+#include "lib/jpegli/common_internal.h"
 
 #undef HWY_TARGET_INCLUDE
 #define HWY_TARGET_INCLUDE "lib/jpegli/adaptive_quantization.cc"
 #include <hwy/foreach_target.h>
 #include <hwy/highway.h>
 
+#include "lib/base/compiler_specific.h"
+#include "lib/base/types.h"
 #include "lib/jpegli/encode_internal.h"
-#include "lib/jxl/base/compiler_specific.h"
-#include "lib/jxl/base/status.h"
 HWY_BEFORE_NAMESPACE();
 namespace jpegli {
 namespace HWY_NAMESPACE {
@@ -32,6 +32,7 @@ namespace {
 using hwy::HWY_NAMESPACE::AbsDiff;
 using hwy::HWY_NAMESPACE::Add;
 using hwy::HWY_NAMESPACE::And;
+using hwy::HWY_NAMESPACE::ApproximateReciprocal;
 using hwy::HWY_NAMESPACE::Div;
 using hwy::HWY_NAMESPACE::Floor;
 using hwy::HWY_NAMESPACE::GetLane;
@@ -66,7 +67,7 @@ struct FastDivision<float, V> {
   }
 
   V operator()(const V n, const V d) const {
-#if JXL_TRUE  // Faster on SKX
+#if JPEGLI_TRUE  // Faster on SKX
     return Div(n, d);
 #else
     return n * ReciprocalNR(d);
@@ -191,17 +192,21 @@ V ComputeMask(const D d, const V out_val) {
   return Add(kBase, MulAdd(kMul4, v4, MulAdd(kMul2, v2, Mul(kMul3, v3))));
 }
 
-// mul and mul2 represent a scaling difference between jxl and butteraugli.
+// mul and mul2 represent a scaling difference between jpegli and butteraugli.
 const float kSGmul = 226.0480446705883f;
 const float kSGmul2 = 1.0f / 73.377132366608819f;
-const float kLog2 = 0.693147181f;
+
+// Multiplier for conversion of log2(x) result to ln(x).
+// print(1.0 / math.log2(math.e))
+constexpr float kInvLog2e = 0.6931471805599453;
+
 // Includes correction factor for std::log -> log2.
-const float kSGRetMul = kSGmul2 * 18.6580932135f * kLog2;
+const float kSGRetMul = kSGmul2 * 18.6580932135f * kInvLog2e;
 const float kSGVOffset = 7.14672470003f;
 
 template <bool invert, typename D, typename V>
 V RatioOfDerivativesOfCubicRootToSimpleGamma(const D d, V v) {
-  // The opsin space in jxl is the cubic root of photons, i.e., v * v * v
+  // The opsin space in jpegli is the cubic root of photons, i.e., v * v * v
   // is related to the number of photons.
   //
   // SimpleGamma(v * v * v) is the psychovisual space in butteraugli.
@@ -210,8 +215,10 @@ V RatioOfDerivativesOfCubicRootToSimpleGamma(const D d, V v) {
   static const float kEpsilon = 1e-2;
   static const float kNumOffset = kEpsilon / kInputScaling / kInputScaling;
   static const float kNumMul = kSGRetMul * 3 * kSGmul;
-  static const float kVOffset = (kSGVOffset * kLog2 + kEpsilon) / kInputScaling;
-  static const float kDenMul = kLog2 * kSGmul * kInputScaling * kInputScaling;
+  static const float kVOffset =
+      (kSGVOffset * kInvLog2e + kEpsilon) / kInputScaling;
+  static const float kDenMul =
+      kInvLog2e * kSGmul * kInputScaling * kInputScaling;
 
   v = ZeroIfNegative(v);
   const auto num_mul = Set(d, kNumMul);
@@ -265,9 +272,10 @@ V GammaModulation(const D d, const size_t x, const size_t y,
   auto overall_ratio = Zero(d);
   const auto bias = Set(d, kBias);
   const auto scale = Set(d, kScale);
-  const float* const JXL_RESTRICT block_start = input.Row(y) + x;
+  const float* const JPEGLI_RESTRICT block_start = input.Row(y) + x;
   for (size_t dy = 0; dy < 8; ++dy) {
-    const float* const JXL_RESTRICT row_in = block_start + dy * input.stride();
+    const float* const JPEGLI_RESTRICT row_in =
+        block_start + dy * input.stride();
     for (size_t dx = 0; dx < 8; dx += Lanes(d)) {
       const auto iny = Add(Load(d, row_in + dx), bias);
       const auto ratio_g =
@@ -279,8 +287,8 @@ V GammaModulation(const D d, const size_t x, const size_t y,
   // ideally -1.0, but likely optimal correction adds some entropy, so slightly
   // less than that.
   // ln(2) constant folded in because we want std::log but have FastLog2f.
-  const auto kGam = Set(d, -0.15526878023684174f * 0.693147180559945f);
-  return MulAdd(kGam, FastLog2f(d, overall_ratio), out_val);
+  const auto kGamma = Set(d, -0.15526878023684174f * kInvLog2e);
+  return MulAdd(kGamma, FastLog2f(d, overall_ratio), out_val);
 }
 
 // Change precision in 8x8 blocks that have high frequency content.
@@ -296,10 +304,10 @@ V HfModulation(const D d, const size_t x, const size_t y,
   static const float kSumCoeff = -2.0052193233688884f * kInputScaling / 112.0;
   auto sumcoeff = Set(d, kSumCoeff);
 
-  const float* const JXL_RESTRICT block_start = input.Row(y) + x;
+  const float* const JPEGLI_RESTRICT block_start = input.Row(y) + x;
   for (size_t dy = 0; dy < 8; ++dy) {
-    const float* JXL_RESTRICT row_in = block_start + dy * input.stride();
-    const float* JXL_RESTRICT row_in_next =
+    const float* JPEGLI_RESTRICT row_in = block_start + dy * input.stride();
+    const float* JPEGLI_RESTRICT row_in_next =
         dy == 7 ? row_in : row_in + input.stride();
 
     for (size_t dx = 0; dx < 8; dx += Lanes(d)) {
@@ -336,7 +344,7 @@ void PerBlockModulations(const float y_quant_01, const RowBuffer<float>& input,
   for (size_t iy = 0; iy < yblen; iy++) {
     const size_t yb = yb0 + iy;
     const size_t y = yb * 8;
-    float* const JXL_RESTRICT row_out = aq_map->Row(yb);
+    float* const JPEGLI_RESTRICT row_out = aq_map->Row(yb);
     const HWY_CAPPED(float, 8) df;
     for (size_t ix = 0; ix < aq_map->xsize(); ix++) {
       size_t x = ix * 8;
@@ -399,9 +407,9 @@ void FuzzyErosion(const RowBuffer<float>& pre_erosion, const size_t yb0,
   const auto mul3 = Set(d, 0.05f);
   for (size_t iy = 0; iy < 2 * yblen; ++iy) {
     size_t y = 2 * yb0 + iy;
-    const float* JXL_RESTRICT rowt = pre_erosion.Row(y - 1);
-    const float* JXL_RESTRICT rowm = pre_erosion.Row(y);
-    const float* JXL_RESTRICT rowb = pre_erosion.Row(y + 1);
+    const float* JPEGLI_RESTRICT rowt = pre_erosion.Row(y - 1);
+    const float* JPEGLI_RESTRICT rowm = pre_erosion.Row(y);
+    const float* JPEGLI_RESTRICT rowb = pre_erosion.Row(y + 1);
     float* row_out = tmp->Row(y);
     for (int x = 0; x < xsize; x += Lanes(d)) {
       int xm1 = x - 1;
@@ -421,8 +429,8 @@ void FuzzyErosion(const RowBuffer<float>& pre_erosion, const size_t yb0,
       Store(v, d, row_out + x);
     }
     if (iy % 2 == 1) {
-      const float* JXL_RESTRICT row_out0 = tmp->Row(y - 1);
-      float* JXL_RESTRICT aq_out = aq_map->Row(yb0 + iy / 2);
+      const float* JPEGLI_RESTRICT row_out0 = tmp->Row(y - 1);
+      float* JPEGLI_RESTRICT aq_out = aq_map->Row(yb0 + iy / 2);
       for (int bx = 0, x = 0; bx < xsize_blocks; ++bx, x += 2) {
         aq_out[bx] =
             (row_out[x] + row_out[x + 1] + row_out0[x] + row_out0[x + 1]);
@@ -454,7 +462,7 @@ void ComputePreErosion(const RowBuffer<float>& input, const size_t xsize,
     const float* row_in = input.Row(y);
     const float* row_in1 = input.Row(y + 1);
     const float* row_in2 = input.Row(y - 1);
-    float* JXL_RESTRICT row_out = diff_buffer;
+    float* JPEGLI_RESTRICT row_out = diff_buffer;
     const auto match_gamma_offset_v = Set(df, match_gamma_offset);
     const auto quarter = Set(df, 0.25f);
     for (size_t x = 0; x < xsize; x += Lanes(df)) {
@@ -478,11 +486,11 @@ void ComputePreErosion(const RowBuffer<float>& input, const size_t xsize,
     }
     if (iy % 4 == 3) {
       size_t y_out = y0_out + iy / 4;
-      float* row_dout = pre_erosion->Row(y_out);
+      float* row_d_out = pre_erosion->Row(y_out);
       for (size_t x = 0; x < xsize_out; x++) {
-        row_dout[x] = (row_out[x * 4] + row_out[x * 4 + 1] +
-                       row_out[x * 4 + 2] + row_out[x * 4 + 3]) *
-                      0.25f;
+        row_d_out[x] = (row_out[x * 4] + row_out[x * 4 + 1] +
+                        row_out[x * 4 + 2] + row_out[x * 4 + 3]) *
+                       0.25f;
       }
       pre_erosion->PadRow(y_out, xsize_out, border);
     }

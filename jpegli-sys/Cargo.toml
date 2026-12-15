@@ -1,10 +1,10 @@
 [package]
 name = "logue-jpegli-sys"
-version = "0.2.1"
+version = "0.3.0"
 authors = ["Inflation", "Logue"]
 edition = "2024"
 rust-version = "1.100.1"
-description = "FFI bindings for jpegli (Google's perceptually-tuned JPEG encoder from libjxl), built directly from vendored sources without CMake."
+description = "FFI bindings for jpegli (Google's perceptually-tuned JPEG encoder), built directly from vendored google/jpegli sources without CMake."
 license = "BSD-3-Clause AND IJG"
 repository = "https://github.com/logue/DropWebP"
 include = ["/src/*.rs", "/vendor/**", "/build.rs", "/LICENSE", "/LICENSE-libjpeg-turbo.md"]
@@ -24,16 +24,27 @@ name = "jpegli_sys"
 # lib/jpegli/*.cc sources directly with the `cc` crate (mozjpeg-sys style)
 # and links against the `highway` (hwy) library that this project's vcpkg
 # setup already provides as a libjxl dependency. It does not link libjxl
-# (the JPEG XL codec) itself — vendor/ is sourced from libjxl v0.10.2's
-# lib/jpegli/ directory only; bump that source snapshot manually if needed.
+# (the JPEG XL codec) itself.
+#
+# vendor/ snapshot: https://github.com/google/jpegli (jpegli's standalone
+# successor repo, split out of libjxl) at commit
+# c7d342c25d3587ac0110c915989ad94f414b6c8d (2026-11-18). Only lib/jpegli/
+# (library sources, no tests) and the lib/base/ headers they include are
+# vendored, plus upstream's LICENSE/PATENTS. vendor/include/jpegli/
+# jpeglib.h and jmorecfg.h come from the pinned libjpeg-turbo submodule
+# (8ecba364) and are unchanged, so the bindgen output in src/ stays valid.
+# Bump this snapshot manually (see build.rs SOURCES).
 
 [dependencies]
 libc = "0.2"
 
 [build-dependencies]
 cc = "1.14"
-pkg-config = "0.3"
 vcpkg = "0.2"
+
+# Highway is probed via pkg-config on Linux only (see build.rs `link_highway`).
+[target.'cfg(target_os = "linux")'.build-dependencies]
+pkg-config = "0.3"
 
 [[example]]
 name = "roundtrip"

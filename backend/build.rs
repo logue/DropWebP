@@ -101,9 +101,9 @@ fn main() {
 
     // libjxl (JPEG XL encoder/decoder)
     match vcpkg::Config::new()
-        .lib_name("jxl")
-        .lib_name("jxl_cms")
-        .lib_name("jxl_threads")
+        .lib_name(&vcpkg_lib_name("jxl"))
+        .lib_name(&vcpkg_lib_name("jxl_cms"))
+        .lib_name(&vcpkg_lib_name("jxl_threads"))
         .cargo_metadata(true)
         .probe("libjxl")
     {
@@ -130,7 +130,7 @@ fn main() {
     }
 
     // libaom (AV1 encoder for AVIF)
-    match vcpkg::Config::new().lib_name("aom").probe("aom") {
+    match vcpkg::Config::new().lib_name(&vcpkg_lib_name("aom")).probe("aom") {
         Ok(lib) => {
             println!("cargo:info=Found libaom via vcpkg");
             for link_path in &lib.link_paths {
@@ -166,7 +166,7 @@ fn main() {
     }
 
     // libavif (AVIF encoder/decoder)
-    match vcpkg::Config::new().lib_name("avif").probe("libavif") {
+    match vcpkg::Config::new().lib_name(&vcpkg_lib_name("avif")).probe("libavif") {
         Ok(lib) => {
             println!("cargo:info=Found libavif via vcpkg");
             for link_path in &lib.link_paths {
@@ -214,7 +214,7 @@ fn main() {
     }
 
     // openjpeg (JPEG 2000 decoder)
-    match vcpkg::Config::new().lib_name("openjp2").probe("openjpeg") {
+    match vcpkg::Config::new().lib_name(&vcpkg_lib_name("openjp2")).probe("openjpeg") {
         Ok(lib) => {
             println!("cargo:info=Found openjpeg via vcpkg");
             for include_path in &lib.include_paths {
@@ -228,7 +228,7 @@ fn main() {
     }
 
     // lcms2 (Little CMS color management)
-    match vcpkg::Config::new().lib_name("lcms2").probe("lcms2") {
+    match vcpkg::Config::new().lib_name(&vcpkg_lib_name("lcms2")).probe("lcms2") {
         Ok(lib) => {
             println!("cargo:info=Found lcms2 via vcpkg");
             for include_path in &lib.include_paths {
@@ -388,4 +388,29 @@ fn main() {
     }
 
     tauri_build::build()
+}
+
+/// Returns the library name to pass to `vcpkg::Config::lib_name` for the
+/// current target.
+///
+/// On Unix triplets vcpkg installs `lib<name>.a` and vcpkg-rs expects the
+/// `lib` prefix spelled out (it strips the prefix itself when emitting the
+/// `-l` flag); on MSVC triplets the `.lib` file carries no such prefix.
+/// Names that already start with `lib` (e.g. `libwebp`, which keeps the
+/// prefix on every platform) are returned unchanged.
+///
+/// # Arguments
+///
+/// * `name` - Bare library name without prefix or extension (e.g. `"jxl"`).
+///
+/// # Returns
+///
+/// The platform-specific library name for vcpkg-rs.
+fn vcpkg_lib_name(name: &str) -> String {
+    let is_msvc = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
+    if is_msvc || name.starts_with("lib") {
+        name.to_string()
+    } else {
+        format!("lib{name}")
+    }
 }

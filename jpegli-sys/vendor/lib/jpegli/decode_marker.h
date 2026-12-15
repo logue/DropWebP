@@ -1,12 +1,14 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
-#ifndef LIB_JPEGLI_DECODE_MARKER_H_
-#define LIB_JPEGLI_DECODE_MARKER_H_
+#ifndef JPEGLI_LIB_JPEGLI_DECODE_MARKER_H_
+#define JPEGLI_LIB_JPEGLI_DECODE_MARKER_H_
 
-#include <stdint.h>
+#include <cstddef>
+#include <cstdint>
 
 #include "lib/jpegli/common.h"
 
@@ -29,4 +31,4 @@ jpeg_marker_parser_method GetMarkerProcessor(j_decompress_ptr cinfo);
 
 }  // namespace jpegli
 
-#endif  // LIB_JPEGLI_DECODE_MARKER_H_
+#endif  // JPEGLI_LIB_JPEGLI_DECODE_MARKER_H_

@@ -1,8 +1,31 @@
-use super::common::{log_icc_profile_details, BitDepthAnalysis, IccProfileInfo};
+use super::common::{BitDepthAnalysis, IccProfileInfo, log_icc_profile_details};
 use crate::error::AppError;
 use crate::options::HighBitDepthImage;
 use image::{ImageBuffer, Rgb, Rgba};
 use jpeg2k::Image as Jp2Image;
+
+/// Returns the decoded sample plane of a JPEG 2000 component.
+///
+/// Since jpeg2k 0.11, `data()` yields `None` when the component carries no
+/// decoded samples, so that case is surfaced as a decode error.
+///
+/// # Arguments
+///
+/// * `component` - Image component to read.
+/// * `index` - Component index, used in the error message.
+///
+/// # Returns
+///
+/// The component's samples as a slice of `i32`.
+///
+/// # Errors
+///
+/// Returns [`AppError::Decode`] when the component has no sample data.
+fn component_data(component: &jpeg2k::CoreImageComp, index: usize) -> Result<&[i32], AppError> {
+    component
+        .data()
+        .ok_or_else(|| AppError::Decode(format!("JPEG 2000 component {index} has no decoded data")))
+}
 
 /// Decode JPEG 2000 file to HighBitDepthImage with ICC profile analysis
 pub fn decode(bytes: &[u8]) -> Result<(HighBitDepthImage, Option<Vec<u8>>), AppError> {
@@ -44,9 +67,9 @@ pub fn decode(bytes: &[u8]) -> Result<(HighBitDepthImage, Option<Vec<u8>>), AppE
 
     let result: HighBitDepthImage = match components.len() {
         3 => {
-            let r = components[0].data();
-            let g = components[1].data();
-            let b = components[2].data();
+            let r = component_data(&components[0], 0)?;
+            let g = component_data(&components[1], 1)?;
+            let b = component_data(&components[2], 2)?;
 
             // Create f32 pixel data with proper normalization based on bit depth analysis
             let max_val = bit_analysis.max_value as f32;
@@ -65,10 +88,10 @@ pub fn decode(bytes: &[u8]) -> Result<(HighBitDepthImage, Option<Vec<u8>>), AppE
             HighBitDepthImage::Rgb(buffer)
         }
         4 => {
-            let r = components[0].data();
-            let g = components[1].data();
-            let b = components[2].data();
-            let a = components[3].data();
+            let r = component_data(&components[0], 0)?;
+            let g = component_data(&components[1], 1)?;
+            let b = component_data(&components[2], 2)?;
+            let a = component_data(&components[3], 3)?;
 
             let max_val = bit_analysis.max_value as f32;
             let mut pixels_f32 = Vec::with_capacity((width * height * 4) as usize);

@@ -1,22 +1,22 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
-#ifndef LIB_JPEGLI_COMMON_INTERNAL_H_
-#define LIB_JPEGLI_COMMON_INTERNAL_H_
-
-#include <stddef.h>
-#include <stdint.h>
-#include <string.h>
+#ifndef JPEGLI_LIB_JPEGLI_COMMON_INTERNAL_H_
+#define JPEGLI_LIB_JPEGLI_COMMON_INTERNAL_H_
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <hwy/aligned_allocator.h>
 
+#include "lib/base/common.h"
+#include "lib/base/compiler_specific.h"  // for ssize_t
 #include "lib/jpegli/memory_manager.h"
 #include "lib/jpegli/simd.h"
-#include "lib/jxl/base/compiler_specific.h"  // for ssize_t
-#include "lib/jxl/base/status.h"             // for JXL_CHECK
 
 namespace jpegli {
 
@@ -33,16 +33,6 @@ enum State {
   kEncReadImage,
   kEncWriteCoeffs,
 };
-
-template <typename T1, typename T2>
-constexpr inline T1 DivCeil(T1 a, T2 b) {
-  return (a + b - 1) / b;
-}
-
-template <typename T1, typename T2>
-constexpr inline T1 RoundUpTo(T1 a, T2 b) {
-  return DivCeil(a, b) * b;
-}
 
 constexpr size_t kDCTBlockSize = 64;
 // This is set to the same value as MAX_COMPS_IN_SCAN, because that is the
@@ -94,8 +84,8 @@ class RowBuffer {
  public:
   template <typename CInfoType>
   void Allocate(CInfoType cinfo, size_t num_rows, size_t rowsize) {
+    static_assert(sizeof(T) == 4, "4-byte T is assumed");
     size_t vec_size = std::max(VectorSize(), sizeof(T));
-    JXL_CHECK(vec_size % sizeof(T) == 0);
     size_t alignment = std::max<size_t>(HWY_ALIGNMENT, vec_size);
     size_t min_memstride = alignment + rowsize * sizeof(T) + vec_size;
     size_t memstride = RoundUpTo(min_memstride, alignment);
@@ -106,7 +96,7 @@ class RowBuffer {
     data_ = ::jpegli::Allocate<T>(cinfo, ysize_ * stride_, JPOOL_IMAGE_ALIGNED);
   }
 
-  T* Row(ssize_t y) const {
+  T* Row(ptrdiff_t y) const {
     return &data_[((ysize_ + y) % ysize_) * stride_ + offset_];
   }
 
@@ -125,12 +115,12 @@ class RowBuffer {
     }
   }
 
-  void CopyRow(ssize_t dst_row, ssize_t src_row, int border) {
+  void CopyRow(ptrdiff_t dst_row, ptrdiff_t src_row, int border) {
     memcpy(Row(dst_row) - border, Row(src_row) - border,
            (xsize_ + 2 * border) * sizeof(T));
   }
 
-  void FillRow(ssize_t y, T val, size_t len) {
+  void FillRow(ptrdiff_t y, T val, size_t len) {
     T* row = Row(y);
     for (size_t x = 0; x < len; ++x) {
       row[x] = val;
@@ -147,4 +137,4 @@ class RowBuffer {
 
 }  // namespace jpegli
 
-#endif  // LIB_JPEGLI_COMMON_INTERNAL_H_
+#endif  // JPEGLI_LIB_JPEGLI_COMMON_INTERNAL_H_

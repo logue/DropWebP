@@ -1,9 +1,10 @@
 use std::env;
 use std::path::PathBuf;
 
-// jpegli's own C++ sources (lib/jpegli/*.cc from libjxl), matching the
-// JPEGXL_INTERNAL_JPEGLI_SOURCES list in libjxl's lib/jxl_lists.cmake, minus
-// header-only files. Kept in sync manually since we don't run CMake here.
+/// jpegli's own C++ sources (`lib/jpegli/*.cc` from google/jpegli), matching
+/// the `JPEGLI_INTERNAL_JPEGLI_SOURCES` list in upstream's
+/// `lib/jpegli_lists.cmake`, minus header-only files. Kept in sync manually
+/// since we don't run CMake here.
 const SOURCES: &[&str] = &[
     "adaptive_quantization.cc",
     "bit_writer.cc",
@@ -32,6 +33,11 @@ const SOURCES: &[&str] = &[
     "upsample.cc",
 ];
 
+/// Compiles the vendored jpegli sources into a static library and links Highway.
+///
+/// # Panics
+///
+/// Panics when `CARGO_MANIFEST_DIR` is unset or Highway cannot be located.
 fn main() {
     println!("cargo:rerun-if-changed=vendor");
     println!("cargo:rerun-if-changed=build.rs");
@@ -48,8 +54,7 @@ fn main() {
         .std("c++17")
         .pic(true)
         .warnings(false)
-        .include(&vendor)
-        .include(vendor.join("include")) // <jxl/types.h>
+        .include(&vendor) // "lib/jpegli/*.h", "lib/base/*.h"
         .include(vendor.join("include/jpegli")); // <jpeglib.h>, <jconfig.h>, <jmorecfg.h>
 
     // Match a Release-style CMake build: assertions/JXL_ENABLE_ASSERT-style

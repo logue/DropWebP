@@ -1,7 +1,8 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 //
 // This file contains the C API of the decoder part of the libjpegli library,
 // which is based on the C API of libjpeg, with the function names changed from
@@ -17,13 +18,16 @@
 //      with the one built by this project that is API- and ABI-compatible with
 //      libjpeg-turbo's version of libjpeg.so.
 
-#ifndef LIB_JPEGLI_DECODE_H_
-#define LIB_JPEGLI_DECODE_H_
+#ifndef JPEGLI_LIB_JPEGLI_DECODE_H_
+#define JPEGLI_LIB_JPEGLI_DECODE_H_
+
+#include <cstddef>
+#include <cstdio>
 
 #include "lib/jpegli/common.h"
 #include "lib/jpegli/types.h"
 
-#if defined(__cplusplus) || defined(c_plusplus)
+#ifdef __cplusplus
 extern "C" {
 #endif
 
@@ -100,8 +104,8 @@ void jpegli_new_colormap(j_decompress_ptr cinfo);
 void jpegli_set_output_format(j_decompress_ptr cinfo, JpegliDataType data_type,
                               JpegliEndianness endianness);
 
-#if defined(__cplusplus) || defined(c_plusplus)
+#ifdef __cplusplus
 }  // extern "C"
 #endif
 
-#endif  // LIB_JPEGLI_DECODE_H_
+#endif  // JPEGLI_LIB_JPEGLI_DECODE_H_

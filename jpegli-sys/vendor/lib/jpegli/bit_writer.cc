@@ -1,11 +1,19 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
 #include "lib/jpegli/bit_writer.h"
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+#include "lib/jpegli/common.h"
 #include "lib/jpegli/encode_internal.h"
+#include "lib/jpegli/memory_manager.h"
 
 namespace jpegli {
 

@@ -1,13 +1,15 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
 #include "lib/jpegli/common.h"
 
+#include "lib/jpegli/common_internal.h"
 #include "lib/jpegli/decode_internal.h"
-#include "lib/jpegli/encode_internal.h"
 #include "lib/jpegli/memory_manager.h"
+#include "lib/jpegli/types.h"
 
 void jpegli_abort(j_common_ptr cinfo) {
   if (cinfo->mem == nullptr) return;
@@ -27,7 +29,9 @@ void jpegli_destroy(j_common_ptr cinfo) {
   (*cinfo->mem->self_destruct)(cinfo);
   if (cinfo->is_decompressor) {
     cinfo->global_state = jpegli::kDecNull;
-    delete reinterpret_cast<j_decompress_ptr>(cinfo)->master;
+    jpeg_decomp_master* master =
+        reinterpret_cast<j_decompress_ptr>(cinfo)->master;
+    delete master;
   } else {
     cinfo->global_state = jpegli::kEncNull;
   }

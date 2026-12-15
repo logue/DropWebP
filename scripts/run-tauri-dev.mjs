@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolveVcpkgRoot } from './resolve-vcpkg-root.mjs';
 import { syncTauriConfigFromEnv } from './sync-tauri-config-from-env.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -18,6 +19,8 @@ const env = {
   RUST_LOG: process.env.RUST_LOG ?? 'info',
   CARGO_INCREMENTAL: process.env.CARGO_INCREMENTAL ?? '1'
 };
+
+resolveVcpkgRoot(env);
 
 const pathKey = process.platform === 'win32' ? 'Path' : 'PATH';
 const pathValue = env[pathKey] ?? '';

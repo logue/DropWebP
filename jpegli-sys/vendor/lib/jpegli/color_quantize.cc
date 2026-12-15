@@ -1,17 +1,27 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
 #include "lib/jpegli/color_quantize.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <limits>
+#include <memory>
 #include <unordered_map>
+#include <vector>
 
+#include "lib/base/common.h"
+#include "lib/jpegli/common.h"
+#include "lib/jpegli/common_internal.h"
 #include "lib/jpegli/decode_internal.h"
 #include "lib/jpegli/error.h"
-#include "lib/jxl/base/status.h"
+#include "lib/jpegli/memory_manager.h"
 
 namespace jpegli {
 
@@ -212,6 +222,12 @@ struct WangHasher {
   }
 };
 
+constexpr size_t kColorPrecision = 6;
+constexpr size_t kColorDropBits = 8 - kColorPrecision;
+constexpr size_t kColorVolume = 1 << (kColorPrecision * 3);
+constexpr uint8_t kColorMask = static_cast<uint8_t>(0xFFu << kColorDropBits);
+constexpr size_t kMaxColors = 256;
+
 // Build an index of all the different colors in the input
 // image. To do this we map the 24 bit RGB representation of the colors
 // to a unique integer index assigned to the different colors in order of
@@ -220,32 +236,37 @@ struct WangHasher {
 int BuildRGBColorIndex(const uint8_t* const image, int const num_pixels,
                        int* const count, uint8_t* const red,
                        uint8_t* const green, uint8_t* const blue) {
-  // Impossible because rgb are in the low 24 bits, and the upper 8 bits is 0.
+  // Impossible because RGB are in the low 24 bits, and the upper 8 bits is 0.
   const uint32_t impossible_pixel_value = 0x10000000;
   std::unordered_map<uint32_t, int, RGBPixelHasher> index_map(1 << 12);
-  std::unordered_map<uint32_t, int, RGBPixelHasher>::iterator index_map_lookup;
   const uint8_t* imagep = &image[0];
   uint32_t prev_pixel = impossible_pixel_value;
-  int index = 0;
+  size_t prev_index = 0;
   int n = 0;
   for (int i = 0; i < num_pixels; ++i) {
-    uint8_t r = ((*imagep++) & 0xfc) + 2;
-    uint8_t g = ((*imagep++) & 0xfc) + 2;
-    uint8_t b = ((*imagep++) & 0xfc) + 2;
+    // TODO(eustas): what is magic number 2.
+    uint8_t r = ((*imagep++) & kColorMask) + 2;
+    uint8_t g = ((*imagep++) & kColorMask) + 2;
+    uint8_t b = ((*imagep++) & kColorMask) + 2;
     uint32_t pixel = (b << 16) | (g << 8) | r;
-    if (pixel != prev_pixel) {
-      prev_pixel = pixel;
-      index_map_lookup = index_map.find(pixel);
-      if (index_map_lookup != index_map.end()) {
-        index = index_map_lookup->second;
-      } else {
-        index_map[pixel] = index = n++;
-        red[index] = r;
-        green[index] = g;
-        blue[index] = b;
-      }
+    if (pixel == prev_pixel) {
+      count[prev_index]++;
+      continue;
     }
-    ++count[index];
+    prev_pixel = pixel;
+    auto index_map_lookup = index_map.find(pixel);
+    if (index_map_lookup != index_map.end()) {
+      prev_index = index_map_lookup->second;
+      count[prev_index]++;
+      continue;
+    }
+    index_map[pixel] = n;
+    red[n] = r;
+    green[n] = g;
+    blue[n] = b;
+    prev_index = n;
+    count[prev_index]++;
+    n++;
   }
   return n;
 }
@@ -257,21 +278,32 @@ void ChooseColorMap2Pass(j_decompress_ptr cinfo) {
     JPEGLI_ERROR("Two-pass quantizer must use RGB output color space.");
   }
   jpeg_decomp_master* m = cinfo->master;
-  const size_t num_pixels = cinfo->output_width * cinfo->output_height;
-  const int max_color_count = std::max<size_t>(num_pixels, 1u << 18);
+  const size_t num_pixels =
+      static_cast<size_t>(cinfo->output_width) * cinfo->output_height;
+  const int max_color_count = std::max<size_t>(num_pixels, kColorVolume);
   const int max_palette_size = cinfo->desired_number_of_colors;
-  std::unique_ptr<uint8_t[]> red(new uint8_t[max_color_count]);
-  std::unique_ptr<uint8_t[]> green(new uint8_t[max_color_count]);
-  std::unique_ptr<uint8_t[]> blue(new uint8_t[max_color_count]);
+  if (max_palette_size < 1 || max_palette_size > static_cast<int>(kMaxColors)) {
+    JPEGLI_ERROR("desired_number_of_colors must be between 1 and %d.",
+                 static_cast<int>(kMaxColors));
+  }
+  auto red_storage =
+      jpegli::make_uninitialized_vector<uint8_t>(max_color_count);
+  auto green_storage =
+      jpegli::make_uninitialized_vector<uint8_t>(max_color_count);
+  auto blue_storage =
+      jpegli::make_uninitialized_vector<uint8_t>(max_color_count);
+  uint8_t* red = red_storage.data();
+  uint8_t* green = green_storage.data();
+  uint8_t* blue = blue_storage.data();
   std::vector<int> count(max_color_count, 0);
   // number of colors
-  int n = BuildRGBColorIndex(m->pixels_, num_pixels, count.data(), &red[0],
-                             &green[0], &blue[0]);
+  int n = BuildRGBColorIndex(m->pixels_, num_pixels, count.data(), red, green,
+                             blue);
 
   std::vector<int> dist(n, std::numeric_limits<int>::max());
   std::vector<int> cluster(n);
   std::vector<bool> in_palette(n, false);
-  int center[256];
+  std::vector<int> center(kMaxColors);
   int k = 0;  // palette size
   const int count_threshold = (num_pixels * 4) / max_palette_size;
   static constexpr int kAveragePixelErrorThreshold = 1;
@@ -279,22 +311,23 @@ void ChooseColorMap2Pass(j_decompress_ptr cinfo) {
   int64_t error = 0;  // quantization error
 
   int max_count = 0;
-  int winner = 0;
+  int max_count_i = 0;
   for (int i = 0; i < n; ++i) {
     if (count[i] > max_count) {
       max_count = count[i];
-      winner = i;
+      max_count_i = i;
     }
-    if (!in_palette[i] && count[i] > count_threshold) {
-      AddToRGBPalette(&red[0], &green[0], &blue[0], count.data(), i, k++, n,
-                      dist.data(), cluster.data(), &center[0], &error);
+    if (count[i] > count_threshold) {
+      AddToRGBPalette(red, green, blue, count.data(), i, k++, n, dist.data(),
+                      cluster.data(), center.data(), &error);
       in_palette[i] = true;
     }
   }
+  // If no candidates are frequent enough, pick one with highest frequency.
   if (k == 0) {
-    AddToRGBPalette(&red[0], &green[0], &blue[0], count.data(), winner, k++, n,
-                    dist.data(), cluster.data(), &center[0], &error);
-    in_palette[winner] = true;
+    AddToRGBPalette(red, green, blue, count.data(), max_count_i, k++, n,
+                    dist.data(), cluster.data(), center.data(), &error);
+    in_palette[max_count_i] = true;
   }
 
   // Calculation of the multi-resolution density grid.
@@ -306,11 +339,11 @@ void ChooseColorMap2Pass(j_decompress_ptr cinfo) {
   }
 
   for (int i = 0; i < n; ++i) {
-    if (!in_palette[i]) {
-      const int key = InterlaceBitsRGB(red[i], green[i], blue[i]) >> 6;
-      for (int level = 0; level < kMaxLevel; ++level) {
-        histogram[level][key >> (3 * level)] += count[i];
-      }
+    if (in_palette[i]) continue;
+    const int key =
+        InterlaceBitsRGB(red[i], green[i], blue[i]) >> (3 * kColorDropBits);
+    for (int level = 0; level < kMaxLevel; ++level) {
+      histogram[level][key >> (3 * level)] += count[i];
     }
   }
   for (int i = 0; i < n; ++i) {
@@ -323,7 +356,8 @@ void ChooseColorMap2Pass(j_decompress_ptr cinfo) {
         radius[i * kMaxLevel + level] =
             ScaleQuadDistanceRGB(ColorIntQuadDistanceRGB(0, 0, 0, rd, gd, bd));
       }
-      const int key = InterlaceBitsRGB(red[i], green[i], blue[i]) >> 6;
+      const int key =
+          InterlaceBitsRGB(red[i], green[i], blue[i]) >> (3 * kColorDropBits);
       if (kMaxLevel > 0) {
         density[i * kMaxLevel] = histogram[0][key] - count[i];
       }
@@ -366,8 +400,8 @@ void ChooseColorMap2Pass(j_decompress_ptr cinfo) {
     if (priority < top_priority) {
       bucket_array[priority].push_back(i);
     } else {
-      AddToRGBPalette(&red[0], &green[0], &blue[0], count.data(), i, k++, n,
-                      dist.data(), cluster.data(), &center[0], &error);
+      AddToRGBPalette(red, green, blue, count.data(), i, k++, n, dist.data(),
+                      cluster.data(), center.data(), &error);
     }
     bucket_array[top_priority].pop_back();
     while (top_priority >= 0 && bucket_array[top_priority].empty()) {
@@ -438,8 +472,8 @@ void FindCandidatesForCell(j_decompress_ptr cinfo, int ncomp, const int cell[],
 void CreateInverseColorMap(j_decompress_ptr cinfo) {
   jpeg_decomp_master* m = cinfo->master;
   int ncomp = cinfo->out_color_components;
-  JXL_ASSERT(ncomp > 0);
-  JXL_ASSERT(ncomp <= kMaxComponents);
+  JPEGLI_CHECK(ncomp > 0);
+  JPEGLI_CHECK(ncomp <= kMaxComponents);
   int num_cells = 1;
   for (int c = 0; c < ncomp; ++c) {
     num_cells *= (1 << kNumColorCellBits[c]);
@@ -474,7 +508,7 @@ int LookupColorIndex(j_decompress_ptr cinfo, const JSAMPLE* pixel) {
       cell_idx += (pixel[c] >> (8 - kNumColorCellBits[c])) * stride;
       stride <<= kNumColorCellBits[c];
     }
-    JXL_ASSERT(cell_idx < m->candidate_lists_.size());
+    JPEGLI_CHECK(cell_idx < m->candidate_lists_.size());
     int mindist = std::numeric_limits<int>::max();
     const auto& candidates = m->candidate_lists_[cell_idx];
     for (uint8_t i : candidates) {
@@ -489,7 +523,7 @@ int LookupColorIndex(j_decompress_ptr cinfo, const JSAMPLE* pixel) {
       }
     }
   }
-  JXL_ASSERT(index < cinfo->actual_number_of_colors);
+  JPEGLI_CHECK(index < cinfo->actual_number_of_colors);
   return index;
 }
 

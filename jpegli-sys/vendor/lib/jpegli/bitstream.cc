@@ -1,15 +1,24 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
 #include "lib/jpegli/bitstream.h"
 
-#include <cmath>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <initializer_list>
+#include <vector>
 
+#include "lib/base/compiler_specific.h"
 #include "lib/jpegli/bit_writer.h"
+#include "lib/jpegli/common.h"
+#include "lib/jpegli/common_internal.h"
+#include "lib/jpegli/encode_internal.h"
 #include "lib/jpegli/error.h"
-#include "lib/jpegli/memory_manager.h"
 
 namespace jpegli {
 
@@ -194,14 +203,14 @@ void EncodeDHT(j_compress_ptr cinfo, size_t offset, size_t num) {
   data[pos++] = 0xC4;
   data[pos++] = marker_len >> 8u;
   data[pos++] = marker_len & 0xFFu;
-  for (size_t i = 0; i < num; ++i) {
-    const JHUFF_TBL& table = m->huffman_tables[offset + i];
+  for (size_t t = 0; t < num; ++t) {
+    const JHUFF_TBL& table = m->huffman_tables[offset + t];
     if (table.sent_table) continue;
     size_t total_count = 0;
     for (size_t i = 0; i <= kJpegHuffmanMaxBitLength; ++i) {
       total_count += table.bits[i];
     }
-    data[pos++] = m->slot_id_map[offset + i];
+    data[pos++] = m->slot_id_map[offset + t];
     for (size_t i = 1; i <= kJpegHuffmanMaxBitLength; ++i) {
       data[pos++] = table.bits[i];
     }
@@ -269,12 +278,12 @@ void WriteScanHeader(j_compress_ptr cinfo, int scan_index) {
   EncodeSOS(cinfo, scan_index);
 }
 
-void WriteBlock(const int32_t* JXL_RESTRICT symbols,
-                const int32_t* JXL_RESTRICT extra_bits, const int num_nonzeros,
-                const bool emit_eob,
-                const HuffmanCodeTable* JXL_RESTRICT dc_code,
-                const HuffmanCodeTable* JXL_RESTRICT ac_code,
-                JpegBitWriter* JXL_RESTRICT bw) {
+void WriteBlock(const int32_t* JPEGLI_RESTRICT symbols,
+                const int32_t* JPEGLI_RESTRICT extra_bits,
+                const int num_nonzeros, const bool emit_eob,
+                const HuffmanCodeTable* JPEGLI_RESTRICT dc_code,
+                const HuffmanCodeTable* JPEGLI_RESTRICT ac_code,
+                JpegBitWriter* JPEGLI_RESTRICT bw) {
   int symbol = symbols[0];
   WriteBits(bw, dc_code->depth[symbol], dc_code->code[symbol] | extra_bits[0]);
   for (int i = 1; i < num_nonzeros; ++i) {
@@ -301,7 +310,7 @@ void WriteBlock(const int32_t* JXL_RESTRICT symbols,
 
 namespace {
 
-JXL_INLINE void EmitMarker(JpegBitWriter* bw, int marker) {
+JPEGLI_INLINE void EmitMarker(JpegBitWriter* bw, int marker) {
   bw->data[bw->pos++] = 0xFF;
   bw->data[bw->pos++] = marker;
 }
@@ -316,9 +325,9 @@ void WriteTokens(j_compress_ptr cinfo, int scan_index, JpegBitWriter* bw) {
   size_t restart_idx = 0;
   size_t next_restart = sti.restarts[restart_idx];
   uint8_t* context_map = m->context_map;
-  for (size_t i = 0; i < num_token_arrays; ++i) {
-    Token* tokens = m->token_arrays[i].tokens;
-    size_t num_tokens = m->token_arrays[i].num_tokens;
+  for (size_t ta = 0; ta < num_token_arrays; ++ta) {
+    Token* tokens = m->token_arrays[ta].tokens;
+    size_t num_tokens = m->token_arrays[ta].num_tokens;
     if (sti.token_offset < total_tokens + num_tokens &&
         total_tokens < sti.token_offset + sti.num_tokens) {
       size_t start_ix =

@@ -1,23 +1,32 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
 #include "lib/jpegli/decode.h"
 
-#include <string.h>
-
+#include <algorithm>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <hwy/aligned_allocator.h>
 #include <vector>
 
+#include "lib/base/byte_order.h"
+#include "lib/base/status.h"
+#include "lib/base/types.h"
 #include "lib/jpegli/color_quantize.h"
+#include "lib/jpegli/common.h"
+#include "lib/jpegli/common_internal.h"
 #include "lib/jpegli/decode_internal.h"
 #include "lib/jpegli/decode_marker.h"
 #include "lib/jpegli/decode_scan.h"
 #include "lib/jpegli/error.h"
+#include "lib/jpegli/huffman.h"
 #include "lib/jpegli/memory_manager.h"
 #include "lib/jpegli/render.h"
-#include "lib/jxl/base/byte_order.h"
-#include "lib/jxl/base/status.h"
+#include "lib/jpegli/types.h"
 
 namespace jpegli {
 
@@ -54,6 +63,7 @@ void InitializeImage(j_decompress_ptr cinfo) {
   m->found_soi_ = false;
   m->found_dri_ = false;
   m->found_sof_ = false;
+  m->found_sos_ = false;
   m->found_eoi_ = false;
   m->icc_index_ = 0;
   m->icc_total_ = 0;
@@ -109,16 +119,17 @@ void InitProgressMonitor(j_decompress_ptr cinfo, bool coef_only) {
   int nc = cinfo->num_components;
   int estimated_num_scans =
       cinfo->progressive_mode ? 2 + 3 * nc : (m->is_multiscan_ ? nc : 1);
-  cinfo->progress->pass_limit = cinfo->total_iMCU_rows * estimated_num_scans;
+  cinfo->progress->pass_limit =
+      static_cast<size_t>(cinfo->total_iMCU_rows) * estimated_num_scans;
   cinfo->progress->pass_counter = 0;
   if (coef_only) {
     cinfo->progress->total_passes = 1;
   } else {
     int input_passes = !cinfo->buffered_image && m->is_multiscan_ ? 1 : 0;
-    bool two_pass_quant = FROM_JXL_BOOL(cinfo->quantize_colors) &&
+    bool two_pass_quant = FROM_JPEGLI_BOOL(cinfo->quantize_colors) &&
                           (cinfo->colormap != nullptr) &&
-                          FROM_JXL_BOOL(cinfo->two_pass_quantize) &&
-                          FROM_JXL_BOOL(cinfo->enable_2pass_quant);
+                          FROM_JPEGLI_BOOL(cinfo->two_pass_quantize) &&
+                          FROM_JPEGLI_BOOL(cinfo->enable_2pass_quant);
     cinfo->progress->total_passes = input_passes + (two_pass_quant ? 2 : 1);
   }
   cinfo->progress->completed_passes = 0;
@@ -141,7 +152,7 @@ void ProgressMonitorInputPass(j_decompress_ptr cinfo) {
        cinfo->input_iMCU_row);
   if (cinfo->progress->pass_counter > cinfo->progress->pass_limit) {
     cinfo->progress->pass_limit =
-        cinfo->input_scan_number * cinfo->total_iMCU_rows;
+        static_cast<size_t>(cinfo->input_scan_number) * cinfo->total_iMCU_rows;
   }
   (*cinfo->progress->progress_monitor)(reinterpret_cast<j_common_ptr>(cinfo));
 }
@@ -243,10 +254,14 @@ void PrepareForScan(j_decompress_ptr cinfo) {
   // Copy quantization tables into comp_info.
   for (int i = 0; i < cinfo->comps_in_scan; ++i) {
     jpeg_component_info* comp = cinfo->cur_comp_info[i];
+    int quant_tbl_idx = comp->quant_tbl_no;
+    JQUANT_TBL* quant_table = cinfo->quant_tbl_ptrs[quant_tbl_idx];
+    if (!quant_table) {
+      JPEGLI_ERROR("Quantization table with index %d not found", quant_tbl_idx);
+    }
     if (comp->quant_table == nullptr) {
       comp->quant_table = Allocate<JQUANT_TBL>(cinfo, 1, JPOOL_IMAGE);
-      memcpy(comp->quant_table, cinfo->quant_tbl_ptrs[comp->quant_tbl_no],
-             sizeof(JQUANT_TBL));
+      memcpy(comp->quant_table, quant_table, sizeof(JQUANT_TBL));
     }
   }
   if (cinfo->comps_in_scan == 1) {
@@ -263,7 +278,8 @@ void PrepareForScan(j_decompress_ptr cinfo) {
     size_t mcu_size = 0;
     for (int i = 0; i < cinfo->comps_in_scan; ++i) {
       jpeg_component_info* comp = cinfo->cur_comp_info[i];
-      mcu_size += comp->h_samp_factor * comp->v_samp_factor;
+      mcu_size +=
+          static_cast<size_t>(comp->h_samp_factor) * comp->v_samp_factor;
     }
     if (mcu_size > D_MAX_BLOCKS_IN_MCU) {
       JPEGLI_ERROR("MCU size too big");
@@ -321,8 +337,8 @@ int ConsumeInput(j_decompress_ptr cinfo) {
       }
     }
     if (status == kHandleRestart) {
-      JXL_DASSERT(m->input_buffer_.size() <=
-                  m->input_buffer_pos_ + src->bytes_in_buffer);
+      JPEGLI_DASSERT(m->input_buffer_.size() <=
+                     m->input_buffer_pos_ + src->bytes_in_buffer);
       m->input_buffer_.clear();
       m->input_buffer_pos_ = 0;
       if (cinfo->unread_marker == 0xd0 + m->next_restart_marker_) {
@@ -342,8 +358,8 @@ int ConsumeInput(j_decompress_ptr cinfo) {
       continue;
     }
     if (status == kHandleMarkerProcessor) {
-      JXL_DASSERT(m->input_buffer_.size() <=
-                  m->input_buffer_pos_ + src->bytes_in_buffer);
+      JPEGLI_DASSERT(m->input_buffer_.size() <=
+                     m->input_buffer_pos_ + src->bytes_in_buffer);
       m->input_buffer_.clear();
       m->input_buffer_pos_ = 0;
       if (!(*GetMarkerProcessor(cinfo))(cinfo)) {
@@ -356,7 +372,7 @@ int ConsumeInput(j_decompress_ptr cinfo) {
       break;
     }
     if (m->input_buffer_.empty()) {
-      JXL_DASSERT(m->input_buffer_pos_ == 0);
+      JPEGLI_DASSERT(m->input_buffer_pos_ == 0);
       m->input_buffer_.assign(src->next_input_byte,
                               src->next_input_byte + src->bytes_in_buffer);
     }
@@ -403,7 +419,8 @@ bool IsInputReady(j_decompress_ptr cinfo) {
 bool ReadOutputPass(j_decompress_ptr cinfo) {
   jpeg_decomp_master* m = cinfo->master;
   if (!m->pixels_) {
-    size_t stride = cinfo->out_color_components * cinfo->output_width;
+    size_t stride =
+        static_cast<size_t>(cinfo->out_color_components) * cinfo->output_width;
     size_t num_samples = cinfo->output_height * stride;
     m->pixels_ = Allocate<uint8_t>(cinfo, num_samples, JPOOL_IMAGE);
     m->scanlines_ =
@@ -488,7 +505,8 @@ void AllocateCoefficientBuffer(j_decompress_ptr cinfo) {
 
 void AllocateOutputBuffers(j_decompress_ptr cinfo) {
   jpeg_decomp_master* m = cinfo->master;
-  size_t iMCU_width = cinfo->max_h_samp_factor * m->min_scaled_dct_size;
+  size_t iMCU_width =
+      static_cast<size_t>(cinfo->max_h_samp_factor) * m->min_scaled_dct_size;
   size_t output_stride = m->iMCU_cols_ * iMCU_width;
   m->need_context_rows_ = false;
   for (int c = 0; c < cinfo->num_components; ++c) {
@@ -498,9 +516,11 @@ void AllocateOutputBuffers(j_decompress_ptr cinfo) {
   }
   for (int c = 0; c < cinfo->num_components; ++c) {
     const auto& comp = cinfo->comp_info[c];
-    size_t cheight = comp.v_samp_factor * m->scaled_dct_size[c];
+    size_t cheight =
+        static_cast<size_t>(comp.v_samp_factor) * m->scaled_dct_size[c];
     int downsampled_width = output_stride / m->h_factor[c];
-    m->raw_height_[c] = cinfo->total_iMCU_rows * cheight;
+    m->raw_height_[c] =
+        static_cast<size_t>(comp.height_in_blocks) * m->scaled_dct_size[c];
     if (m->need_context_rows_) {
       cheight *= 3;
     }
@@ -514,10 +534,9 @@ void AllocateOutputBuffers(j_decompress_ptr cinfo) {
   }
   m->idct_scratch_ = Allocate<float>(cinfo, 5 * DCTSIZE2, JPOOL_IMAGE_ALIGNED);
   // Padding for horizontal chroma upsampling.
-  constexpr size_t kPaddingLeft = 64;
-  constexpr size_t kPaddingRight = 64;
+  constexpr size_t kUpsamplePadding = 2 * HWY_ALIGNMENT / sizeof(float);
   m->upsample_scratch_ = Allocate<float>(
-      cinfo, output_stride + kPaddingLeft + kPaddingRight, JPOOL_IMAGE_ALIGNED);
+      cinfo, output_stride + kUpsamplePadding, JPOOL_IMAGE_ALIGNED);
   size_t bytes_per_sample = jpegli_bytes_per_sample(m->output_data_type_);
   size_t bytes_per_pixel = cinfo->out_color_components * bytes_per_sample;
   size_t scratch_stride = RoundUpTo(output_stride, HWY_ALIGNMENT);
@@ -723,16 +742,36 @@ void jpegli_calc_output_dimensions(j_decompress_ptr cinfo) {
       }
     }
   }
-  if (cinfo->out_color_space == JCS_GRAYSCALE) {
-    cinfo->out_color_components = 1;
-  } else if (cinfo->out_color_space == JCS_RGB ||
-             cinfo->out_color_space == JCS_YCbCr) {
-    cinfo->out_color_components = 3;
-  } else if (cinfo->out_color_space == JCS_CMYK ||
-             cinfo->out_color_space == JCS_YCCK) {
-    cinfo->out_color_components = 4;
-  } else {
-    cinfo->out_color_components = cinfo->num_components;
+  switch (cinfo->out_color_space) {
+    case JCS_GRAYSCALE:
+      cinfo->out_color_components = 1;
+      break;
+    case JCS_RGB:
+    case JCS_YCbCr:
+#ifdef JCS_EXTENSIONS
+    case JCS_EXT_RGB:
+    case JCS_EXT_BGR:
+#endif
+      cinfo->out_color_components = 3;
+      break;
+    case JCS_CMYK:
+    case JCS_YCCK:
+#ifdef JCS_EXTENSIONS
+    case JCS_EXT_RGBX:
+    case JCS_EXT_BGRX:
+    case JCS_EXT_XBGR:
+    case JCS_EXT_XRGB:
+#endif
+#ifdef JCS_ALPHA_EXTENSIONS
+    case JCS_EXT_RGBA:
+    case JCS_EXT_BGRA:
+    case JCS_EXT_ABGR:
+    case JCS_EXT_ARGB:
+#endif
+      cinfo->out_color_components = 4;
+      break;
+    default:
+      cinfo->out_color_components = cinfo->num_components;
   }
   cinfo->output_components =
       cinfo->quantize_colors ? 1 : cinfo->out_color_components;
@@ -746,20 +785,20 @@ boolean jpegli_has_multiple_scans(j_decompress_ptr cinfo) {
     JPEGLI_ERROR("jpegli_has_multiple_scans: unexpected state %d",
                  cinfo->global_state);
   }
-  return TO_JXL_BOOL(cinfo->master->is_multiscan_);
+  return TO_JPEGLI_BOOL(cinfo->master->is_multiscan_);
 }
 
 boolean jpegli_input_complete(j_decompress_ptr cinfo) {
-  return TO_JXL_BOOL(cinfo->master->found_eoi_);
+  return TO_JPEGLI_BOOL(cinfo->master->found_eoi_);
 }
 
 boolean jpegli_start_decompress(j_decompress_ptr cinfo) {
   jpeg_decomp_master* m = cinfo->master;
   if (cinfo->global_state == jpegli::kDecHeaderDone) {
     m->streaming_mode_ = !m->is_multiscan_ &&
-                         !FROM_JXL_BOOL(cinfo->buffered_image) &&
-                         (!FROM_JXL_BOOL(cinfo->quantize_colors) ||
-                          !FROM_JXL_BOOL(cinfo->two_pass_quantize));
+                         !FROM_JPEGLI_BOOL(cinfo->buffered_image) &&
+                         (!FROM_JPEGLI_BOOL(cinfo->quantize_colors) ||
+                          !FROM_JPEGLI_BOOL(cinfo->two_pass_quantize));
     jpegli::AllocateCoefficientBuffer(cinfo);
     jpegli_calc_output_dimensions(cinfo);
     jpegli::PrepareForScan(cinfo);
@@ -900,12 +939,14 @@ void jpegli_crop_scanline(j_decompress_ptr cinfo, JDIMENSION* xoffset,
     JPEGLI_ERROR("Output cropping is not supported in raw data mode");
   }
   if (xoffset == nullptr || width == nullptr || *width == 0 ||
-      *xoffset + *width > cinfo->output_width) {
+      *xoffset >= cinfo->output_width ||
+      *width > cinfo->output_width - *xoffset) {
     JPEGLI_ERROR("jpegli_crop_scanline: Invalid arguments");
   }
   // TODO(szabadka) Skip the IDCT for skipped over blocks.
   size_t xend = *xoffset + *width;
-  size_t iMCU_width = m->min_scaled_dct_size * cinfo->max_h_samp_factor;
+  size_t iMCU_width =
+      static_cast<size_t>(m->min_scaled_dct_size) * cinfo->max_h_samp_factor;
   *xoffset = (*xoffset / iMCU_width) * iMCU_width;
   *width = xend - *xoffset;
   cinfo->master->xoffset_ = *xoffset;

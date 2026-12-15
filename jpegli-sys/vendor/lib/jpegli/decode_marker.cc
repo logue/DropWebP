@@ -1,19 +1,22 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
 #include "lib/jpegli/decode_marker.h"
 
-#include <jxl/types.h>
-#include <string.h>
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
 
+#include "lib/base/printf_macros.h"
+#include "lib/base/types.h"
 #include "lib/jpegli/common.h"
+#include "lib/jpegli/common_internal.h"
 #include "lib/jpegli/decode_internal.h"
 #include "lib/jpegli/error.h"
-#include "lib/jpegli/huffman.h"
 #include "lib/jpegli/memory_manager.h"
-#include "lib/jxl/base/printf_macros.h"
 
 namespace jpegli {
 namespace {
@@ -60,7 +63,7 @@ void ProcessSOF(j_decompress_ptr cinfo, const uint8_t* data, size_t len) {
     JPEGLI_ERROR("Duplicate SOF marker.");
   }
   m->found_sof_ = true;
-  cinfo->progressive_mode = TO_JXL_BOOL(cinfo->unread_marker == 0xc2);
+  cinfo->progressive_mode = TO_JPEGLI_BOOL(cinfo->unread_marker == 0xc2);
   cinfo->arith_code = 0;
   size_t pos = 2;
   JPEG_VERIFY_LEN(6);
@@ -103,9 +106,6 @@ void ProcessSOF(j_decompress_ptr cinfo, const uint8_t* data, size_t len) {
     int quant_tbl_idx = ReadUint8(data, &pos);
     JPEG_VERIFY_INPUT(quant_tbl_idx, 0, NUM_QUANT_TBLS - 1);
     comp->quant_tbl_no = quant_tbl_idx;
-    if (cinfo->quant_tbl_ptrs[quant_tbl_idx] == nullptr) {
-      JPEGLI_ERROR("Quantization table with index %u not found", quant_tbl_idx);
-    }
     comp->quant_table = nullptr;  // will be allocated after SOS marker
   }
   JPEG_VERIFY_MARKER_END();
@@ -168,6 +168,7 @@ void ProcessSOS(j_decompress_ptr cinfo, const uint8_t* data, size_t len) {
   if (!m->found_sof_) {
     JPEGLI_ERROR("Unexpected SOS marker.");
   }
+  m->found_sos_ = true;
   size_t pos = 2;
   JPEG_VERIFY_LEN(1);
   cinfo->comps_in_scan = ReadUint8(data, &pos);
@@ -214,14 +215,14 @@ void ProcessSOS(j_decompress_ptr cinfo, const uint8_t* data, size_t len) {
   cinfo->Se = ReadUint8(data, &pos);
   JPEG_VERIFY_INPUT(cinfo->Ss, 0, 63);
   JPEG_VERIFY_INPUT(cinfo->Se, cinfo->Ss, 63);
-  int c = ReadUint8(data, &pos);
-  cinfo->Ah = c >> 4;
-  cinfo->Al = c & 0xf;
+  int bit_span = ReadUint8(data, &pos);
+  cinfo->Ah = bit_span >> 4;
+  cinfo->Al = bit_span & 0xf;
   JPEG_VERIFY_MARKER_END();
 
   if (cinfo->input_scan_number == 0) {
     m->is_multiscan_ = (cinfo->comps_in_scan < cinfo->num_components ||
-                        FROM_JXL_BOOL(cinfo->progressive_mode));
+                        FROM_JPEGLI_BOOL(cinfo->progressive_mode));
   }
   if (cinfo->Ah != 0 && cinfo->Al != cinfo->Ah - 1) {
     // section G.1.1.1.2 : Successive approximation control only improves
@@ -337,7 +338,7 @@ void ProcessDHT(j_decompress_ptr cinfo, const uint8_t* data, size_t len) {
 
 void ProcessDQT(j_decompress_ptr cinfo, const uint8_t* data, size_t len) {
   jpeg_decomp_master* m = cinfo->master;
-  if (m->found_sof_) {
+  if (m->found_sos_) {
     JPEGLI_ERROR("Updating quant tables between scans is not supported.");
   }
   size_t pos = 2;

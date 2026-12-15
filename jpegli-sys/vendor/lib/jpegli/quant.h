@@ -1,10 +1,11 @@
-// Copyright (c) the JPEG XL Project Authors. All rights reserved.
+// Copyright (c) the JPEG XL Project Authors.
 //
 // Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
+// license that can be found in the LICENSE file or at
+// https://developers.google.com/open-source/licenses/bsd
 
-#ifndef LIB_JPEGLI_QUANT_H_
-#define LIB_JPEGLI_QUANT_H_
+#ifndef JPEGLI_LIB_JPEGLI_QUANT_H_
+#define JPEGLI_LIB_JPEGLI_QUANT_H_
 
 #include "lib/jpegli/common.h"
 
@@ -23,4 +24,4 @@ void InitQuantizer(j_compress_ptr cinfo, QuantPass pass);
 
 }  // namespace jpegli
 
-#endif  // LIB_JPEGLI_QUANT_H_
+#endif  // JPEGLI_LIB_JPEGLI_QUANT_H_
